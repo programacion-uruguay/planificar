@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planificar · Agenda Docente de Robótica y Programación</title>
+  <meta name="description" content="Agenda docente semanal para cursos de robótica y programación: horario de lunes a viernes, asistencia, avance, estado de proyectos, checklist de kits, fechas especiales y exportación a Google Calendar (.ics)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">🗓️</div>
+        <div>
+          <h1>Planificar · Agenda Docente</h1>
+          <p class="subtitle">Cursos de Robótica y Programación · Lunes a Viernes (America/Montevideo)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-new-course" class="btn btn-secondary" type="button">+ Nuevo curso</button>
+        <button id="btn-new-special" class="btn btn-secondary" type="button">+ Fecha especial</button>
+        <button id="btn-export-ics" class="btn btn-primary" type="button">
+          📆 Exportar a Google Calendar (.ics)
+        </button>
+      </div>
+    </header>
+
+    <section class="summary-strip" aria-label="Resumen semanal">
+      <div class="summary-item">
+        <span class="summary-label">Cursos activos</span>
+        <strong id="stat-courses" class="summary-value">0</strong>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">Asistencia promedio</span>
+        <strong id="stat-attendance" class="summary-value">0%</strong>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">Kits listos</span>
+        <strong id="stat-kits" class="summary-value">0 / 0</strong>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">Fechas especiales</span>
+        <strong id="stat-specials" class="summary-value">0</strong>
+      </div>
+    </section>
+
+    <nav class="tabs-bar" role="tablist" aria-label="Secciones de la agenda">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="horario">
+        🗓️ Horario Semanal
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="proyectos">
+        🚀 Proyectos y Entregas
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="kits">
+        🧰 Checklist de Kits
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="especiales">
+        ⭐ Fechas Especiales
+      </button>
+    </nav>
+
+    <main class="main-content">
+      <!-- TAB 1: HORARIO SEMANAL -->
+      <section id="tab-horario" class="tab-panel active" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2>Horario Semanal y Clases</h2>
+            <p class="panel-desc">Cursos organizados de Lunes a Viernes. Ajusta asistencia, avance y estado de proyectos directo desde cada clase.</p>
+          </div>
+          <div class="panel-controls">
+            <button id="btn-reset-demo" class="btn btn-ghost" type="button" title="Restaurar cursos de ejemplo">Restaurar ejemplo</button>
+            <button id="btn-clear-all" class="btn btn-ghost danger-text" type="button" title="Vaciar agenda para empezar desde cero">Vaciar agenda</button>
+          </div>
+        </div>
+        <div id="week-grid" class="week-grid"></div>
+      </section>
+
+      <!-- TAB 2: PROYECTOS Y ENTREGAS -->
+      <section id="tab-proyectos" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Estado de Proyectos y Entregas</h2>
+            <p class="panel-desc">Cambia con un clic el estado de cada curso entre armado, programación, terminado o entregado.</p>
+          </div>
+        </div>
+        <div id="projects-list" class="projects-grid"></div>
+      </section>
+
+      <!-- TAB 3: CHECKLIST DE KITS Y MATERIALES -->
+      <section id="tab-kits" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Checklist de Kits y Materiales</h2>
+            <p class="panel-desc">Marca los componentes listos para llevar al aula (Arduino, Micro:bit, LEGO, sensores, impresión 3D).</p>
+          </div>
+          <div class="panel-controls">
+            <label class="toggle-inline">
+              <input id="filter-pending-kits" type="checkbox" />
+              <span>Solo pendientes</span>
+            </label>
+          </div>
+        </div>
+        <div id="kits-list" class="kits-grid"></div>
+      </section>
+
+      <!-- TAB 4: FECHAS ESPECIALES -->
+      <section id="tab-especiales" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Fechas Especiales</h2>
+            <p class="panel-desc">Muestras anuales, entregas finales o evaluaciones en fechas puntuales. Se incluyen al exportar el archivo .ics.</p>
+          </div>
+          <button id="btn-new-special-inline" class="btn btn-primary" type="button">+ Agendar fecha especial</button>
+        </div>
+        <div id="specials-list" class="specials-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: NUEVO / EDITAR CURSO -->
+  <dialog id="modal-course" class="modal">
+    <form id="form-course" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <h3 id="modal-course-title">Nuevo Curso</h3>
+        <button type="button" class="btn-icon" data-close-modal="modal-course" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="form-grid">
+        <input type="hidden" id="course-id" />
+        <label class="field">
+          <span>Nombre del curso *</span>
+          <input id="course-name" type="text" required placeholder="Ej: Micro:bit 5to A" />
+        </label>
+        <label class="field">
+          <span>Día de la semana *</span>
+          <select id="course-day" required>
+            <option value="Lunes">Lunes</option>
+            <option value="Martes">Martes</option>
+            <option value="Miércoles">Miércoles</option>
+            <option value="Jueves">Jueves</option>
+            <option value="Viernes">Viernes</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Hora inicio *</span>
+          <input id="course-start" type="time" required value="08:30" />
+        </label>
+        <label class="field">
+          <span>Hora fin *</span>
+          <input id="course-end" type="time" required value="10:00" />
+        </label>
+        <label class="field">
+          <span>Aula / Laboratorio *</span>
+          <input id="course-room" type="text" required placeholder="Ej: Lab. Robótica 1" />
+        </label>
+        <label class="field">
+          <span>Proyecto actual</span>
+          <input id="course-project" type="text" placeholder="Ej: Estación meteorológica" />
+        </label>
+        <label class="field">
+          <span>Estudiantes presentes</span>
+          <input id="course-present" type="number" min="0" value="18" />
+        </label>
+        <label class="field">
+          <span>Total de estudiantes</span>
+          <input id="course-total" type="number" min="1" value="20" />
+        </label>
+        <label class="field full">
+          <span>Avance del curso (<span id="course-progress-val">40</span>%)</span>
+          <input id="course-progress" type="range" min="0" max="100" step="5" value="40" />
+        </label>
+        <label class="field full">
+          <span>Estado del proyecto</span>
+          <select id="course-status">
+            <option value="armado">🔧 En armado</option>
+            <option value="programacion">💻 En programación</option>
+            <option value="terminado">✅ Terminado (falta entregar)</option>
+            <option value="entregado">🏆 Entregado / Evaluado</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-course">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar curso</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: NUEVA FECHA ESPECIAL -->
+  <dialog id="modal-special" class="modal">
+    <form id="form-special" class="modal-form" method="dialog">
+      <div class="modal-header">
+        <h3>Agendar Fecha Especial</h3>
+        <button type="button" class="btn-icon" data-close-modal="modal-special" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field full">
+          <span>Título del evento *</span>
+          <input id="special-title" type="text" required placeholder="Ej: Muestra Anual de Robótica" />
+        </label>
+        <label class="field">
+          <span>Tipo *</span>
+          <select id="special-type">
+            <option value="Muestra anual">🎪 Muestra anual</option>
+            <option value="Entrega final">📦 Entrega final</option>
+            <option value="Evaluación">📝 Evaluación</option>
+            <option value="Otro">⭐ Otro</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Curso / Grupo</span>
+          <input id="special-course" type="text" placeholder="Ej: Todos los grupos / 6to Año" />
+        </label>
+        <label class="field">
+          <span>Fecha *</span>
+          <input id="special-date" type="date" required />
+        </label>
+        <label class="field">
+          <span>Hora *</span>
+          <input id="special-time" type="time" required value="14:00" />
+        </label>
+        <label class="field full">
+          <span>Lugar / Aula</span>
+          <input id="special-location" type="text" placeholder="Ej: Salón de Actos / Lab. Principal" />
+        </label>
+        <label class="field full">
+          <span>Notas</span>
+          <textarea id="special-notes" rows="2" placeholder="Detalles, materiales extra o recordatorios..."></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-special">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar fecha</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
