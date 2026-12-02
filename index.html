@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -22,6 +22,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btn-theme-toggle" class="btn btn-secondary" type="button" aria-label="Cambiar tema">🌙</button>
         <button id="btn-new-course" class="btn btn-secondary" type="button">+ Nuevo curso</button>
         <button id="btn-new-special" class="btn btn-secondary" type="button">+ Fecha especial</button>
         <button id="btn-export-ics" class="btn btn-primary" type="button">
@@ -65,22 +66,23 @@
     </nav>
 
     <main class="main-content">
-      <!-- TAB 1: HORARIO SEMANAL -->
       <section id="tab-horario" class="tab-panel active" role="tabpanel">
         <div class="panel-header">
           <div>
             <h2>Horario Semanal y Clases</h2>
-            <p class="panel-desc">Cursos organizados de Lunes a Viernes. Ajusta asistencia, avance y estado de proyectos directo desde cada clase.</p>
+            <p class="panel-desc">Cursos organizados de Lunes a Viernes. Ajusta asistencia, avance y estado directo desde cada clase.</p>
           </div>
           <div class="panel-controls">
+            <button id="btn-export-json" class="btn btn-ghost" type="button" title="Descargar respaldo JSON">💾 Exportar respaldo</button>
+            <button id="btn-import-json" class="btn btn-ghost" type="button" title="Importar respaldo JSON">📂 Importar</button>
+            <input id="input-import-json" type="file" accept="application/json,.json" hidden />
             <button id="btn-reset-demo" class="btn btn-ghost" type="button" title="Restaurar cursos de ejemplo">Restaurar ejemplo</button>
-            <button id="btn-clear-all" class="btn btn-ghost danger-text" type="button" title="Vaciar agenda para empezar desde cero">Vaciar agenda</button>
+            <button id="btn-clear-all" class="btn btn-ghost danger-text" type="button" title="Vaciar agenda">Vaciar agenda</button>
           </div>
         </div>
         <div id="week-grid" class="week-grid"></div>
       </section>
 
-      <!-- TAB 2: PROYECTOS Y ENTREGAS -->
       <section id="tab-proyectos" class="tab-panel" role="tabpanel" hidden>
         <div class="panel-header">
           <div>
@@ -88,10 +90,9 @@
             <p class="panel-desc">Cambia con un clic el estado de cada curso entre armado, programación, terminado o entregado.</p>
           </div>
         </div>
-        <div id="projects-list" class="projects-grid"></div>
+        <div id="projects-list" class="cards-grid"></div>
       </section>
 
-      <!-- TAB 3: CHECKLIST DE KITS Y MATERIALES -->
       <section id="tab-kits" class="tab-panel" role="tabpanel" hidden>
         <div class="panel-header">
           <div>
@@ -105,10 +106,9 @@
             </label>
           </div>
         </div>
-        <div id="kits-list" class="kits-grid"></div>
+        <div id="kits-list" class="cards-grid"></div>
       </section>
 
-      <!-- TAB 4: FECHAS ESPECIALES -->
       <section id="tab-especiales" class="tab-panel" role="tabpanel" hidden>
         <div class="panel-header">
           <div>
@@ -117,7 +117,7 @@
           </div>
           <button id="btn-new-special-inline" class="btn btn-primary" type="button">+ Agendar fecha especial</button>
         </div>
-        <div id="specials-list" class="specials-list"></div>
+        <div id="specials-list" class="cards-grid"></div>
       </section>
     </main>
   </div>
@@ -241,6 +241,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

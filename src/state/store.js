@@ -1,0 +1,262 @@
+/**
+ * Store centralizado con patrón Pub/Sub, migraciones de esquema y respaldo JSON.
+ * Diseñado para funcionar tanto en navegador (localStorage) como en tests Node.js.
+ * @module state/store
+ */
+
+import {
+  DEFAULT_STATE,
+  PROJECT_STATUSES,
+  SCHEMA_VERSION,
+  STORAGE_KEY
+} from '../config/constants.js';
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+/**
+ * Migra datos guardados de versiones anteriores al esquema actual.
+ * @param {unknown} raw
+ * @returns {object}
+ */
+export function migrateState(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return clone(DEFAULT_STATE);
+  }
+
+  const courses = Array.isArray(raw.courses)
+    ? raw.courses.map((c) => ({
+        id: String(c.id || `c_${Date.now()}`),
+        name: String(c.name || 'Curso sin nombre'),
+        day: String(c.day || 'Lunes'),
+        start: String(c.start || '08:30'),
+        end: String(c.end || '10:00'),
+        room: String(c.room || ''),
+        project: String(c.project || ''),
+        present: Number.isFinite(Number(c.present)) ? Math.max(0, Number(c.present)) : 0,
+        total: Number.isFinite(Number(c.total)) ? Math.max(1, Number(c.total)) : 1,
+        progress: Number.isFinite(Number(c.progress))
+          ? Math.max(0, Math.min(100, Number(c.progress)))
+          : 0,
+        status: PROJECT_STATUSES.some((s) => s.id === c.status) ? c.status : 'armado',
+        kits: Array.isArray(c.kits)
+          ? c.kits.map((k) => ({
+              id: String(k.id || `k_${Date.now()}`),
+              name: String(k.name || ''),
+              ready: Boolean(k.ready)
+            }))
+          : []
+      }))
+    : [];
+
+  const specials = Array.isArray(raw.specials)
+    ? raw.specials.map((s) => ({
+        id: String(s.id || `s_${Date.now()}`),
+        title: String(s.title || 'Evento'),
+        type: String(s.type || 'Otro'),
+        course: String(s.course || ''),
+        date: String(s.date || ''),
+        time: String(s.time || '14:00'),
+        location: String(s.location || ''),
+        notes: String(s.notes || '')
+      }))
+    : [];
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    courses,
+    specials
+  };
+}
+
+export function createStore(storage = globalThis.localStorage) {
+  let state = loadInitial();
+  const listeners = new Set();
+
+  function loadInitial() {
+    try {
+      if (storage) {
+        const saved = storage.getItem(STORAGE_KEY) || storage.getItem('planificar_agenda_v1');
+        if (saved) {
+          return migrateState(JSON.parse(saved));
+        }
+      }
+    } catch {
+      // Si el almacenamiento está corrupto, cae a DEFAULT_STATE
+    }
+    return clone(DEFAULT_STATE);
+  }
+
+  function persist() {
+    try {
+      if (storage) {
+        storage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    } catch {
+      // Ignora errores de cuota en modo privado
+    }
+  }
+
+  function notify() {
+    persist();
+    const snapshot = clone(state);
+    listeners.forEach((fn) => fn(snapshot));
+  }
+
+  return {
+    getState() {
+      return clone(state);
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+
+    addCourse(payload) {
+      const course = {
+        id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: payload.name.trim(),
+        day: payload.day,
+        start: payload.start,
+        end: payload.end,
+        room: payload.room.trim(),
+        project: (payload.project || '').trim(),
+        present: Math.max(0, Number(payload.present) || 0),
+        total: Math.max(1, Number(payload.total) || 1),
+        progress: Math.max(0, Math.min(100, Number(payload.progress) || 0)),
+        status: payload.status || 'armado',
+        kits: Array.isArray(payload.kits) ? payload.kits : []
+      };
+      state.courses.push(course);
+      notify();
+      return course;
+    },
+
+    updateCourse(courseId, payload) {
+      const target = state.courses.find((c) => c.id === courseId);
+      if (!target) return null;
+      Object.assign(target, {
+        name: payload.name.trim(),
+        day: payload.day,
+        start: payload.start,
+        end: payload.end,
+        room: payload.room.trim(),
+        project: (payload.project || '').trim(),
+        present: Math.max(0, Math.min(Math.max(1, Number(payload.total) || 1), Number(payload.present) || 0)),
+        total: Math.max(1, Number(payload.total) || 1),
+        progress: Math.max(0, Math.min(100, Number(payload.progress) || 0)),
+        status: payload.status || target.status
+      });
+      notify();
+      return clone(target);
+    },
+
+    deleteCourse(courseId) {
+      const prevLen = state.courses.length;
+      state.courses = state.courses.filter((c) => c.id !== courseId);
+      if (state.courses.length !== prevLen) notify();
+    },
+
+    adjustAttendance(courseId, delta) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course) return;
+      course.present = Math.max(0, Math.min(course.total, course.present + delta));
+      notify();
+    },
+
+    adjustProgress(courseId, delta) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course) return;
+      course.progress = Math.max(0, Math.min(100, course.progress + delta));
+      notify();
+    },
+
+    setProjectStatus(courseId, statusId) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course || !PROJECT_STATUSES.some((s) => s.id === statusId)) return;
+      course.status = statusId;
+      notify();
+    },
+
+    cycleProjectStatus(courseId) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course) return null;
+      const idx = PROJECT_STATUSES.findIndex((s) => s.id === course.status);
+      const next = PROJECT_STATUSES[(idx + 1) % PROJECT_STATUSES.length];
+      course.status = next.id;
+      notify();
+      return next;
+    },
+
+    toggleKit(courseId, kitId) {
+      const course = state.courses.find((c) => c.id === courseId);
+      const kit = course?.kits.find((k) => k.id === kitId);
+      if (!kit) return;
+      kit.ready = !kit.ready;
+      notify();
+    },
+
+    addKit(courseId, name) {
+      const trimmed = name.trim();
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course || !trimmed) return;
+      course.kits.push({
+        id: `k_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: trimmed,
+        ready: false
+      });
+      notify();
+    },
+
+    removeKit(courseId, kitId) {
+      const course = state.courses.find((c) => c.id === courseId);
+      if (!course) return;
+      course.kits = course.kits.filter((k) => k.id !== kitId);
+      notify();
+    },
+
+    addSpecial(payload) {
+      const item = {
+        id: `s_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: payload.title.trim(),
+        type: payload.type || 'Otro',
+        course: (payload.course || '').trim(),
+        date: payload.date,
+        time: payload.time || '14:00',
+        location: (payload.location || '').trim(),
+        notes: (payload.notes || '').trim()
+      };
+      state.specials.push(item);
+      notify();
+      return item;
+    },
+
+    deleteSpecial(specialId) {
+      state.specials = state.specials.filter((s) => s.id !== specialId);
+      notify();
+    },
+
+    resetDemo() {
+      state = clone(DEFAULT_STATE);
+      notify();
+    },
+
+    clearAll() {
+      state = { schemaVersion: SCHEMA_VERSION, courses: [], specials: [] };
+      notify();
+    },
+
+    exportJson() {
+      return JSON.stringify(state, null, 2);
+    },
+
+    importJson(jsonText) {
+      const parsed = JSON.parse(jsonText);
+      state = migrateState(parsed);
+      notify();
+      return clone(state);
+    }
+  };
+}
