@@ -37,22 +37,46 @@ export const DEFAULT_STATE = {
   schemaVersion: SCHEMA_VERSION,
   courses: [
     {
-      id: 'c1',
-      name: 'Micro:bit 4to',
+      id: 'c_lun_1',
+      name: '5 años B',
       day: 'Lunes',
-      start: '08:30',
-      end: '10:00',
-      room: 'Lab. Robótica 1',
-      project: 'Semáforo inteligente con sensores',
-      present: 18,
+      start: '12:00',
+      end: '13:00',
+      room: 'Por definir',
+      project: 'Por definir',
+      present: 0,
       total: 20,
-      progress: 65,
-      status: 'programacion',
-      kits: [
-        { id: 'k1', name: '10 Placas Micro:bit v2 + cables USB', ready: true },
-        { id: 'k2', name: 'LEDs RGB y resistencias 220Ω', ready: true },
-        { id: 'k3', name: 'Portapilas AAA (20 unidades)', ready: false }
-      ]
+      progress: 0,
+      status: 'armado',
+      kits: []
+    },
+    {
+      id: 'c_lun_2',
+      name: '2do A',
+      day: 'Lunes',
+      start: '13:00',
+      end: '15:00',
+      room: 'Por definir',
+      project: 'Por definir',
+      present: 0,
+      total: 22,
+      progress: 0,
+      status: 'armado',
+      kits: []
+    },
+    {
+      id: 'c_lun_3',
+      name: '2do B',
+      day: 'Lunes',
+      start: '15:00',
+      end: '16:30',
+      room: 'Por definir',
+      project: 'Por definir',
+      present: 0,
+      total: 22,
+      progress: 0,
+      status: 'armado',
+      kits: []
     },
     {
       id: 'c2',
