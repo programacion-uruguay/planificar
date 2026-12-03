@@ -1,11 +1,17 @@
 /**
  * Punto de entrada de Planificar.
- * Conecta el Store (datos) con los componentes (vista) y maneja el estado de UI:
- * vista activa, semana visible, día activo en móvil y clase abierta en el panel.
+ * Conecta el Store (datos) con los componentes (vista), la barra lateral
+ * colapsable y todas las herramientas docentes.
  * @module main
  */
 
-import { DAY_SHORT, PROJECT_STATUSES, THEME_STORAGE_KEY, getStatusMeta } from './config/constants.js';
+import {
+  DAY_SHORT,
+  PROJECT_STATUSES,
+  SIDEBAR_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  getStatusMeta
+} from './config/constants.js';
 import { createStore } from './state/store.js';
 import { downloadIcsFile } from './services/icsExporter.js';
 import { createToast } from './utils/dom.js';
@@ -17,14 +23,24 @@ import { renderCourseDrawer } from './components/CourseDrawer.js';
 import { renderProjectsBoard } from './components/ProjectsBoard.js';
 import { renderKitsChecklist } from './components/KitsChecklist.js';
 import { renderSpecialsList } from './components/SpecialsList.js';
+import { renderPlansView } from './components/PlansView.js';
+import { renderGroupsView } from './components/GroupsView.js';
+import { renderResourcesView } from './components/ResourcesView.js';
 
 const store = createStore();
 const toast = createToast(document.getElementById('toast'));
 const $ = (id) => document.getElementById(id);
 
-/* ------------------------------------------------------------------ */
-/* Estado de interfaz (no se guarda)                                  */
-/* ------------------------------------------------------------------ */
+const VIEW_TITLES = {
+  semana: 'Semana',
+  proyectos: 'Proyectos y entregas',
+  materiales: 'Materiales y kits',
+  fechas: 'Fechas especiales',
+  planificacion: 'Planificación de clases',
+  grupos: 'Grupos y estudiantes',
+  recursos: 'Banco de recursos'
+};
+
 const jsToDay = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes' };
 
 const ui = {
@@ -36,13 +52,20 @@ const ui = {
 
 const el = {
   summary: $('summary'),
+  weekNav: $('week-nav'),
   weekLabel: $('week-label'),
+  sectionTitle: $('section-title'),
   daySwitcher: $('day-switcher'),
   calendar: $('calendar'),
   projects: $('projects'),
   kits: $('kits'),
   specials: $('specials'),
+  plans: $('plans'),
+  groups: $('groups'),
+  resources: $('resources'),
   filterPending: $('filter-pending-kits'),
+  filterPlanCourse: $('filter-plan-course'),
+  filterResourceCat: $('filter-resource-cat'),
   drawer: $('drawer'),
   drawerContent: $('drawer-content'),
   modalCourse: $('modal-course'),
@@ -50,14 +73,89 @@ const el = {
   courseError: $('course-error'),
   modalSpecial: $('modal-special'),
   formSpecial: $('form-special'),
+  modalPlan: $('modal-plan'),
+  formPlan: $('form-plan'),
+  modalResource: $('modal-resource'),
+  formResource: $('form-resource'),
   themeToggle: $('btn-theme-toggle'),
   importInput: $('input-import-json'),
-  menu: document.querySelector('.menu')
+  menu: document.querySelector('.menu'),
+  sidebarCollapse: $('btn-sidebar-collapse'),
+  mobileMenuBtn: $('btn-mobile-menu'),
+  sidebarBackdrop: $('sidebar-backdrop')
 };
+
+/* ------------------------------------------------------------------ */
+/* Sidebar colapsable (escritorio) + drawer (móvil)                   */
+/* ------------------------------------------------------------------ */
+function setSidebarCollapsed(collapsed) {
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  if (el.sidebarCollapse) {
+    el.sidebarCollapse.textContent = collapsed ? '⟩' : '⟨';
+    el.sidebarCollapse.setAttribute(
+      'aria-label',
+      collapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'
+    );
+    el.sidebarCollapse.title = collapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral';
+  }
+  try {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? '1' : '0');
+  } catch {
+    /* modo privado */
+  }
+}
+
+function initSidebar() {
+  let saved = '0';
+  try {
+    saved = localStorage.getItem(SIDEBAR_STORAGE_KEY) || '0';
+  } catch {
+    saved = '0';
+  }
+  setSidebarCollapsed(saved === '1');
+}
+
+function closeMobileSidebar() {
+  document.body.classList.remove('sidebar-open');
+}
+
+el.sidebarCollapse?.addEventListener('click', () => {
+  setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
+});
+
+el.mobileMenuBtn?.addEventListener('click', () => {
+  document.body.classList.toggle('sidebar-open');
+});
+
+el.sidebarBackdrop?.addEventListener('click', closeMobileSidebar);
 
 /* ------------------------------------------------------------------ */
 /* Render                                                             */
 /* ------------------------------------------------------------------ */
+function updateSidebarBadges(state) {
+  const pendingKits = (state.courses || []).flatMap((c) => c.kits || []).filter((k) => !k.ready).length;
+  $('badge-courses').textContent = String((state.courses || []).length);
+  $('badge-kits').textContent = String(pendingKits);
+  $('badge-specials').textContent = String((state.specials || []).length);
+  $('badge-plans').textContent = String((state.plans || []).length);
+  $('badge-students').textContent = String((state.students || []).length);
+  $('badge-resources').textContent = String((state.resources || []).length);
+}
+
+function syncPlanCourseFilter(state) {
+  const current = el.filterPlanCourse.value;
+  const names = [
+    ...new Set([
+      ...(state.courses || []).map((c) => c.name),
+      ...(state.plans || []).map((p) => p.course).filter(Boolean)
+    ])
+  ];
+  el.filterPlanCourse.innerHTML =
+    '<option value="">Todos los grupos</option>' +
+    names.map((n) => `<option value="${n.replaceAll('"', '&quot;')}">${n}</option>`).join('');
+  if (names.includes(current)) el.filterPlanCourse.value = current;
+}
+
 function renderDaySwitcher(state, weekDays) {
   const todayIso = toIsoDate(new Date());
   el.daySwitcher.innerHTML = weekDays
@@ -84,12 +182,18 @@ function render(state = store.getState()) {
   setTonePalette(state.courses);
 
   el.weekLabel.textContent = formatWeekLabel(weekDays);
+  updateSidebarBadges(state);
+  syncPlanCourseFilter(state);
+
   renderSummaryBar(el.summary, state, { now });
   renderDaySwitcher(state, weekDays);
   renderCalendarGrid(el.calendar, state, { weekDays, activeDay: ui.activeDay, now });
   renderProjectsBoard(el.projects, state);
   renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
   renderSpecialsList(el.specials, state, { now });
+  renderPlansView(el.plans, state, { filterCourse: el.filterPlanCourse.value });
+  renderGroupsView(el.groups, state);
+  renderResourcesView(el.resources, state, { category: el.filterResourceCat.value });
 
   if (ui.openCourseId) {
     const course = state.courses.find((c) => c.id === ui.openCourseId);
@@ -133,20 +237,29 @@ function initTheme() {
 /* ------------------------------------------------------------------ */
 function setView(view) {
   ui.view = view;
-  document.querySelectorAll('.view-tab').forEach((tab) => {
-    const active = tab.dataset.view === view;
-    tab.classList.toggle('is-active', active);
-    tab.setAttribute('aria-selected', String(active));
+  const isSemana = view === 'semana';
+  el.weekNav.hidden = !isSemana;
+  el.sectionTitle.hidden = isSemana;
+  el.sectionTitle.textContent = VIEW_TITLES[view] || 'Planificar';
+  el.summary.hidden = !isSemana;
+
+  document.querySelectorAll('.sidebar-nav .nav-item[data-view]').forEach((item) => {
+    const active = item.dataset.view === view;
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-selected', String(active));
   });
+
   document.querySelectorAll('.view').forEach((panel) => {
     const active = panel.id === `view-${view}`;
     panel.classList.toggle('is-active', active);
     panel.hidden = !active;
   });
+
+  closeMobileSidebar();
 }
 
-document.querySelectorAll('.view-tab').forEach((tab) => {
-  tab.addEventListener('click', () => setView(tab.dataset.view));
+document.querySelectorAll('.sidebar-nav .nav-item[data-view]').forEach((item) => {
+  item.addEventListener('click', () => setView(item.dataset.view));
 });
 
 $('btn-prev-week').addEventListener('click', () => {
@@ -184,7 +297,6 @@ el.drawer.addEventListener('close', () => {
   ui.openCourseId = null;
 });
 
-/* Cerrar diálogos al tocar el fondo */
 document.querySelectorAll('dialog').forEach((dlg) => {
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg) dlg.close();
@@ -192,7 +304,7 @@ document.querySelectorAll('dialog').forEach((dlg) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Modal de clase                                                     */
+/* Modales                                                            */
 /* ------------------------------------------------------------------ */
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -275,9 +387,6 @@ el.formCourse.addEventListener('submit', (e) => {
   el.modalCourse.close();
 });
 
-/* ------------------------------------------------------------------ */
-/* Modal de fecha especial                                            */
-/* ------------------------------------------------------------------ */
 function openSpecialModal() {
   el.formSpecial.reset();
   $('special-date').value = toIsoDate(new Date());
@@ -300,39 +409,63 @@ el.formSpecial.addEventListener('submit', (e) => {
   toast('Fecha especial agendada');
 });
 
+function openPlanModal() {
+  el.formPlan.reset();
+  el.modalPlan.showModal();
+  $('plan-title').focus();
+}
+
+el.formPlan.addEventListener('submit', (e) => {
+  e.preventDefault();
+  store.addPlan({
+    title: $('plan-title').value,
+    course: $('plan-course').value,
+    status: $('plan-status').value,
+    objectives: $('plan-objectives').value,
+    contents: $('plan-contents').value,
+    activities: $('plan-activities').value
+  });
+  el.modalPlan.close();
+  toast('Planificación guardada');
+});
+
+function openResourceModal() {
+  el.formResource.reset();
+  el.modalResource.showModal();
+  $('resource-title').focus();
+}
+
+el.formResource.addEventListener('submit', (e) => {
+  e.preventDefault();
+  store.addResource({
+    title: $('resource-title').value,
+    category: $('resource-category').value,
+    url: $('resource-url').value,
+    description: $('resource-description').value
+  });
+  el.modalResource.close();
+  toast('Recurso agregado');
+});
+
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => $(btn.dataset.closeModal).close());
 });
 
 /* ------------------------------------------------------------------ */
-/* Barra superior y menú                                              */
+/* Acciones de barra superior, menú y pie de sidebar                  */
 /* ------------------------------------------------------------------ */
 const closeMenu = () => el.menu.removeAttribute('open');
 
-document.addEventListener('click', (e) => {
-  if (el.menu.open && !el.menu.contains(e.target)) closeMenu();
-});
-
-el.themeToggle.addEventListener('click', () => {
-  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-});
-
-$('btn-new-course').addEventListener('click', () => openCourseModal());
-$('btn-new-special-inline').addEventListener('click', openSpecialModal);
-
-$('btn-new-special').addEventListener('click', () => {
+function triggerExportIcs() {
   closeMenu();
-  openSpecialModal();
-});
-
-$('btn-export-ics').addEventListener('click', () => {
-  closeMenu();
+  closeMobileSidebar();
   downloadIcsFile(store.getState());
   toast('Archivo .ics descargado — impórtalo en Google Calendar');
-});
+}
 
-$('btn-export-json').addEventListener('click', () => {
+function triggerExportJson() {
   closeMenu();
+  closeMobileSidebar();
   const blob = new Blob([store.exportJson()], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), {
@@ -344,7 +477,38 @@ $('btn-export-json').addEventListener('click', () => {
   a.remove();
   URL.revokeObjectURL(url);
   toast('Respaldo descargado');
+}
+
+document.addEventListener('click', (e) => {
+  if (el.menu.open && !el.menu.contains(e.target)) closeMenu();
 });
+
+el.themeToggle.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+
+$('btn-new-course').addEventListener('click', () => openCourseModal());
+$('btn-new-special-inline').addEventListener('click', openSpecialModal);
+$('btn-new-plan').addEventListener('click', openPlanModal);
+$('btn-new-resource').addEventListener('click', openResourceModal);
+
+$('btn-new-special').addEventListener('click', () => {
+  closeMenu();
+  openSpecialModal();
+});
+$('btn-new-plan-menu').addEventListener('click', () => {
+  closeMenu();
+  openPlanModal();
+});
+$('btn-new-resource-menu').addEventListener('click', () => {
+  closeMenu();
+  openResourceModal();
+});
+
+$('btn-export-ics').addEventListener('click', triggerExportIcs);
+$('btn-sidebar-ics').addEventListener('click', triggerExportIcs);
+$('btn-export-json').addEventListener('click', triggerExportJson);
+$('btn-sidebar-backup').addEventListener('click', triggerExportJson);
 
 $('btn-import-json').addEventListener('click', () => {
   closeMenu();
@@ -366,22 +530,24 @@ el.importInput.addEventListener('change', async (e) => {
 
 $('btn-reset-demo').addEventListener('click', () => {
   closeMenu();
-  if (!confirm('¿Reemplazar la agenda actual por los datos de ejemplo?')) return;
+  if (!confirm('¿Reemplazar los datos actuales por los de ejemplo?')) return;
   store.resetDemo();
   toast('Ejemplo restaurado');
 });
 
 $('btn-clear-all').addEventListener('click', () => {
   closeMenu();
-  if (!confirm('¿Vaciar toda la agenda? Te recomendamos descargar un respaldo antes.')) return;
+  if (!confirm('¿Vaciar toda la plataforma? Te recomendamos descargar un respaldo antes.')) return;
   store.clearAll();
-  toast('Agenda vaciada');
+  toast('Datos vaciados');
 });
 
 el.filterPending.addEventListener('change', () => render());
+el.filterPlanCourse.addEventListener('change', () => render());
+el.filterResourceCat.addEventListener('change', () => render());
 
 /* ------------------------------------------------------------------ */
-/* Delegación de eventos (tarjetas, grilla, panel)                    */
+/* Delegación de eventos                                              */
 /* ------------------------------------------------------------------ */
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button');
@@ -427,33 +593,59 @@ document.addEventListener('click', (e) => {
       store.deleteSpecial(d.deleteSpecial);
       toast('Fecha eliminada');
     }
+  } else if (d.cyclePlan) {
+    const next = store.cyclePlanStatus(d.cyclePlan);
+    if (next) toast(`Planificación: ${next.emoji} ${next.label}`);
+  } else if (d.deletePlan) {
+    if (confirm('¿Eliminar esta planificación?')) {
+      store.deletePlan(d.deletePlan);
+      toast('Planificación eliminada');
+    }
+  } else if (d.deleteStudent) {
+    store.deleteStudent(d.deleteStudent);
+    toast('Estudiante quitado');
+  } else if (d.deleteResource) {
+    if (confirm('¿Eliminar este recurso?')) {
+      store.deleteResource(d.deleteResource);
+      toast('Recurso eliminado');
+    }
   }
 });
 
 document.addEventListener('change', (e) => {
   const d = e.target.dataset;
   if (d?.toggleKit) store.toggleKit(d.toggleKit, d.kitId);
+  else if (d?.studentGrade) store.updateStudent(d.studentGrade, { grade: e.target.value });
+  else if (d?.studentNotes) store.updateStudent(d.studentNotes, { notes: e.target.value });
 });
 
 document.addEventListener('submit', (e) => {
   const form = e.target;
-  if (!form.dataset?.addKitForm) return;
-  e.preventDefault();
-  const input = form.querySelector('input');
-  store.addKit(form.dataset.addKitForm, input.value);
-  toast('Material agregado');
-  // Mantener el foco para cargar varios materiales seguidos
-  requestAnimationFrame(() => {
-    document.querySelector(`[data-add-kit-form="${form.dataset.addKitForm}"] input`)?.focus();
-  });
+  if (form.dataset?.addKitForm) {
+    e.preventDefault();
+    const input = form.querySelector('input');
+    store.addKit(form.dataset.addKitForm, input.value);
+    toast('Material agregado');
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-add-kit-form="${form.dataset.addKitForm}"] input`)?.focus();
+    });
+  } else if (form.dataset?.addStudentForm) {
+    e.preventDefault();
+    const input = form.querySelector('input');
+    store.addStudent({ name: input.value, course: form.dataset.addStudentForm });
+    toast('Estudiante agregado');
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-add-student-form="${form.dataset.addStudentForm}"] input`)?.focus();
+    });
+  }
 });
 
 /* ------------------------------------------------------------------ */
 /* Inicio                                                             */
 /* ------------------------------------------------------------------ */
 initTheme();
+initSidebar();
 setView(ui.view);
 render();
 
-// Mueve la línea de "ahora" y la próxima clase cada minuto
 setInterval(() => render(), 60_000);

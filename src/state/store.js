@@ -6,6 +6,7 @@
 
 import {
   DEFAULT_STATE,
+  PLAN_STATUSES,
   PROJECT_STATUSES,
   SCHEMA_VERSION,
   STORAGE_KEY
@@ -63,10 +64,45 @@ export function migrateState(raw) {
       }))
     : [];
 
+  const plans = Array.isArray(raw.plans)
+    ? raw.plans.map((p) => ({
+        id: String(p.id || `p_${Date.now()}`),
+        title: String(p.title || 'Planificación sin título'),
+        course: String(p.course || ''),
+        objectives: String(p.objectives || ''),
+        contents: String(p.contents || ''),
+        activities: String(p.activities || ''),
+        status: PLAN_STATUSES.some((s) => s.id === p.status) ? p.status : 'borrador'
+      }))
+    : [];
+
+  const students = Array.isArray(raw.students)
+    ? raw.students.map((st) => ({
+        id: String(st.id || `st_${Date.now()}`),
+        name: String(st.name || ''),
+        course: String(st.course || ''),
+        grade: String(st.grade || ''),
+        notes: String(st.notes || '')
+      }))
+    : [];
+
+  const resources = Array.isArray(raw.resources)
+    ? raw.resources.map((r) => ({
+        id: String(r.id || `r_${Date.now()}`),
+        title: String(r.title || 'Recurso'),
+        category: String(r.category || 'Otro'),
+        url: String(r.url || ''),
+        description: String(r.description || '')
+      }))
+    : [];
+
   return {
     schemaVersion: SCHEMA_VERSION,
     courses,
-    specials
+    specials,
+    plans,
+    students,
+    resources
   };
 }
 
@@ -238,13 +274,99 @@ export function createStore(storage = globalThis.localStorage) {
       notify();
     },
 
+    addPlan(payload) {
+      const item = {
+        id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: payload.title.trim(),
+        course: (payload.course || '').trim(),
+        objectives: (payload.objectives || '').trim(),
+        contents: (payload.contents || '').trim(),
+        activities: (payload.activities || '').trim(),
+        status: PLAN_STATUSES.some((s) => s.id === payload.status) ? payload.status : 'borrador'
+      };
+      state.plans.push(item);
+      notify();
+      return item;
+    },
+
+    cyclePlanStatus(planId) {
+      const plan = state.plans.find((p) => p.id === planId);
+      if (!plan) return null;
+      const idx = PLAN_STATUSES.findIndex((s) => s.id === plan.status);
+      const next = PLAN_STATUSES[(idx + 1) % PLAN_STATUSES.length];
+      plan.status = next.id;
+      notify();
+      return next;
+    },
+
+    deletePlan(planId) {
+      state.plans = state.plans.filter((p) => p.id !== planId);
+      notify();
+    },
+
+    addStudent(payload) {
+      const name = (payload.name || '').trim();
+      if (!name) return null;
+      const item = {
+        id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        course: (payload.course || '').trim(),
+        grade: (payload.grade || '').trim(),
+        notes: (payload.notes || '').trim()
+      };
+      state.students.push(item);
+      notify();
+      return item;
+    },
+
+    updateStudent(studentId, patch) {
+      const st = state.students.find((item) => item.id === studentId);
+      if (!st) return null;
+      if (patch.grade !== undefined) st.grade = String(patch.grade).trim();
+      if (patch.notes !== undefined) st.notes = String(patch.notes).trim();
+      notify();
+      return clone(st);
+    },
+
+    deleteStudent(studentId) {
+      state.students = state.students.filter((st) => st.id !== studentId);
+      notify();
+    },
+
+    addResource(payload) {
+      const title = (payload.title || '').trim();
+      if (!title) return null;
+      const item = {
+        id: `r_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        category: payload.category || 'Otro',
+        url: (payload.url || '').trim(),
+        description: (payload.description || '').trim()
+      };
+      state.resources.push(item);
+      notify();
+      return item;
+    },
+
+    deleteResource(resourceId) {
+      state.resources = state.resources.filter((r) => r.id !== resourceId);
+      notify();
+    },
+
     resetDemo() {
       state = clone(DEFAULT_STATE);
       notify();
     },
 
     clearAll() {
-      state = { schemaVersion: SCHEMA_VERSION, courses: [], specials: [] };
+      state = {
+        schemaVersion: SCHEMA_VERSION,
+        courses: [],
+        specials: [],
+        plans: [],
+        students: [],
+        resources: []
+      };
       notify();
     },
 

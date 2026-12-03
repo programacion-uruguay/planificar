@@ -65,3 +65,31 @@ test('store permite crear cursos, ajustar asistencia, cambiar estado y exportar/
   assert.equal(store.getState().courses.length, 1);
   assert.equal(store.getState().courses[0].name, 'Micro:bit 6to');
 });
+
+test('store soporta planificaciones, estudiantes y recursos educativos (schema v2)', () => {
+  const storage = createMemoryStorage();
+  const store = createStore(storage);
+  store.clearAll();
+
+  const plan = store.addPlan({
+    title: 'Unidad Sensores',
+    course: 'Micro:bit 5to',
+    objectives: 'Leer temperatura',
+    status: 'borrador'
+  });
+  store.cyclePlanStatus(plan.id);
+  assert.equal(store.getState().plans[0].status, 'en_curso');
+
+  const st = store.addStudent({ name: 'Ana Gómez', course: 'Micro:bit 5to' });
+  store.updateStudent(st.id, { grade: 'MB', notes: 'Muy participativa' });
+  assert.equal(store.getState().students[0].grade, 'MB');
+
+  const res = store.addResource({
+    title: 'MakeCode',
+    category: 'Micro:bit',
+    url: 'https://makecode.microbit.org/'
+  });
+  assert.equal(store.getState().resources.length, 1);
+  store.deleteResource(res.id);
+  assert.equal(store.getState().resources.length, 0);
+});

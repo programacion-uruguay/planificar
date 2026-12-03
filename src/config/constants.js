@@ -3,9 +3,10 @@
  * @module config/constants
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'planificar_agenda_state';
 export const THEME_STORAGE_KEY = 'planificar_theme';
+export const SIDEBAR_STORAGE_KEY = 'planificar_sidebar_collapsed';
 export const TIMEZONE = 'America/Montevideo';
 
 export const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
@@ -46,6 +47,21 @@ export const PROJECT_STATUSES = Object.freeze([
   { id: 'programacion', label: '💻 En programación', short: 'Programación', emoji: '💻', badgeClass: 'badge-programacion' },
   { id: 'terminado', label: '✅ Terminado (falta entregar)', short: 'Terminado', emoji: '✅', badgeClass: 'badge-terminado' },
   { id: 'entregado', label: '🏆 Entregado / Evaluado', short: 'Entregado', emoji: '🏆', badgeClass: 'badge-entregado' }
+]);
+
+export const PLAN_STATUSES = Object.freeze([
+  { id: 'borrador', label: 'Borrador', emoji: '📝' },
+  { id: 'en_curso', label: 'En curso', emoji: '▶️' },
+  { id: 'dictada', label: 'Dictada', emoji: '✅' }
+]);
+
+export const RESOURCE_CATEGORIES = Object.freeze([
+  'Micro:bit',
+  'Arduino',
+  'LEGO',
+  'Scratch / Python',
+  'Guía docente',
+  'Otro'
 ]);
 
 export const DEFAULT_STATE = {
@@ -184,9 +200,62 @@ export const DEFAULT_STATE = {
       location: 'Lab. Electrónica',
       notes: 'Evaluación de armado mecánico y rutina de movimientos.'
     }
+  ],
+  plans: [
+    {
+      id: 'p1',
+      title: 'Unidad 1: Sensores y variables ambientales',
+      course: 'Micro:bit 5to',
+      objectives: 'Leer temperatura y humedad con bloques condicionales y mostrar alertas en la matriz LED.',
+      contents: 'Entradas analógicas, variables, estructuras if/else, calibración básica.',
+      activities: '1. Conectar DHT11. 2. Programar lectura cada 5s. 3. Probar umbral de calor con secador.',
+      status: 'en_curso'
+    },
+    {
+      id: 'p2',
+      title: 'Introducción a servomotores y ángulos',
+      course: 'Arduino & Sensores 6to',
+      objectives: 'Controlar la posición de dos servomotores SG90 usando potenciómetros.',
+      contents: 'Librería Servo.h, mapeo de valores analogRead (0–1023 a 0–180°).',
+      activities: 'Armado en protoboard y rutina de movimiento suave para pinza robótica.',
+      status: 'borrador'
+    }
+  ],
+  students: [
+    { id: 'st1', name: 'Lucía Fernández', course: 'Micro:bit 5to', grade: 'MB', notes: 'Excelente liderazgo en el armado.' },
+    { id: 'st2', name: 'Mateo Rodríguez', course: 'Micro:bit 5to', grade: 'B', notes: 'Terminó la programación del sensor.' },
+    { id: 'st3', name: 'Sofía Pereira', course: 'Arduino & Sensores 6to', grade: 'MB', notes: 'Ayudó a depurar el código de servos.' },
+    { id: 'st4', name: 'Joaquín Silva', course: '2do A', grade: '', notes: 'Participa activamente en actividades en equipo.' }
+  ],
+  resources: [
+    {
+      id: 'r1',
+      title: 'MakeCode para Micro:bit',
+      category: 'Micro:bit',
+      url: 'https://makecode.microbit.org/',
+      description: 'Editor oficial por bloques y JavaScript/Python con simulador en vivo.'
+    },
+    {
+      id: 'r2',
+      title: 'Tinkercad Circuits (Arduino)',
+      category: 'Arduino',
+      url: 'https://www.tinkercad.com/circuits',
+      description: 'Simulador online de placas Arduino, protoboards y sensores.'
+    },
+    {
+      id: 'r3',
+      title: 'Scratch — Comunidad Educativa',
+      category: 'Scratch / Python',
+      url: 'https://scratch.mit.edu/',
+      description: 'Entorno de programación por bloques para videojuegos e historias interactivas.'
+    }
   ]
 };
 
 export function getStatusMeta(statusId) {
   return PROJECT_STATUSES.find((s) => s.id === statusId) || PROJECT_STATUSES[0];
+}
+
+export function getPlanStatusMeta(statusId) {
+  return PLAN_STATUSES.find((s) => s.id === statusId) || PLAN_STATUSES[0];
 }

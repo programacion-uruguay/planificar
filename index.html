@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Planificar · Agenda Docente</title>
-  <meta name="description" content="Agenda semanal para docentes de robótica y programación: grilla por horas, asistencia, avance de proyectos, materiales, fechas especiales y exportación a Google Calendar." />
+  <title>Planificar · Espacio Docente</title>
+  <meta name="description" content="Espacio docente para robótica y programación: agenda semanal por horas, proyectos, materiales, fechas especiales, planificación de clases, grupos y recursos educativos." />
   <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>" />
@@ -16,82 +16,181 @@
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
 
-  <div class="app">
-    <!-- ================= Barra superior ================= -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">🗓️</span>
-        <span class="brand-name">Planificar</span>
+  <div class="app-layout">
+    <!-- ================= Barra lateral ================= -->
+    <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+      <div class="sidebar-head">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true">🗓️</span>
+          <span class="brand-name">Planificar</span>
+        </div>
+        <button id="btn-sidebar-collapse" class="icon-btn sm" type="button" aria-label="Colapsar barra lateral" title="Colapsar barra lateral">⟨</button>
       </div>
 
-      <div class="week-nav" aria-label="Navegación de semanas">
-        <button id="btn-today" class="btn btn-secondary btn-sm" type="button">Hoy</button>
-        <button id="btn-prev-week" class="icon-btn" type="button" aria-label="Semana anterior">‹</button>
-        <button id="btn-next-week" class="icon-btn" type="button" aria-label="Semana siguiente">›</button>
-        <h1 id="week-label" class="week-label">Semana</h1>
-      </div>
+      <nav class="sidebar-nav" role="tablist" aria-label="Herramientas">
+        <div class="nav-group">
+          <span class="nav-group-label">Agenda</span>
+          <button class="nav-item is-active" role="tab" aria-selected="true" aria-controls="view-semana" data-view="semana" title="Semana">
+            <span class="nav-icon" aria-hidden="true">🗓️</span>
+            <span class="nav-label">Semana</span>
+            <span id="badge-courses" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" role="tab" aria-selected="false" aria-controls="view-proyectos" data-view="proyectos" title="Proyectos">
+            <span class="nav-icon" aria-hidden="true">🚀</span>
+            <span class="nav-label">Proyectos</span>
+          </button>
+          <button class="nav-item" role="tab" aria-selected="false" aria-controls="view-materiales" data-view="materiales" title="Materiales">
+            <span class="nav-icon" aria-hidden="true">🧰</span>
+            <span class="nav-label">Materiales</span>
+            <span id="badge-kits" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" role="tab" aria-selected="false" aria-controls="view-fechas" data-view="fechas" title="Fechas especiales">
+            <span class="nav-icon" aria-hidden="true">⭐</span>
+            <span class="nav-label">Fechas</span>
+            <span id="badge-specials" class="nav-badge">0</span>
+          </button>
+        </div>
 
-      <div class="topbar-actions">
-        <button id="btn-new-course" class="btn btn-primary" type="button">
-          <span aria-hidden="true">＋</span><span class="hide-sm">Nueva clase</span>
+        <div class="nav-group">
+          <span class="nav-group-label">Docencia</span>
+          <button class="nav-item" role="tab" aria-selected="false" aria-controls="view-planificacion" data-view="planificacion" title="Planificación de clases">
+            <span class="nav-icon" aria-hidden="true">📋</span>
+            <span class="nav-label">Planificación</span>
+            <span id="badge-plans" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" role="tab" aria-selected="false" aria-controls="view-grupos" data-view="grupos" title="Grupos y estudiantes">
+            <span class="nav-icon" aria-hidden="true">👥</span>
+            <span class="nav-label">Grupos</span>
+            <span id="badge-students" class="nav-badge">0</span>
+          </button>
+          <button class="nav-item" role="tab" aria-selected="false" aria-controls="view-recursos" data-view="recursos" title="Banco de recursos">
+            <span class="nav-icon" aria-hidden="true">📚</span>
+            <span class="nav-label">Recursos</span>
+            <span id="badge-resources" class="nav-badge">0</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button id="btn-sidebar-ics" class="nav-item" type="button" title="Exportar a Google Calendar (.ics)">
+          <span class="nav-icon" aria-hidden="true">📆</span>
+          <span class="nav-label">Exportar .ics</span>
         </button>
-        <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Cambiar tema">🌙</button>
-        <details class="menu">
-          <summary class="icon-btn" aria-label="Más opciones">⋯</summary>
-          <div class="menu-panel" role="menu">
-            <button id="btn-new-special" class="menu-item" type="button" role="menuitem">⭐ Agendar fecha especial</button>
-            <button id="btn-export-ics" class="menu-item" type="button" role="menuitem">📆 Exportar a Google Calendar (.ics)</button>
-            <hr />
-            <button id="btn-export-json" class="menu-item" type="button" role="menuitem">💾 Descargar respaldo</button>
-            <button id="btn-import-json" class="menu-item" type="button" role="menuitem">📂 Importar respaldo</button>
-            <hr />
-            <button id="btn-reset-demo" class="menu-item" type="button" role="menuitem">↺ Restaurar ejemplo</button>
-            <button id="btn-clear-all" class="menu-item danger" type="button" role="menuitem">🗑️ Vaciar agenda</button>
-          </div>
-        </details>
-        <input id="input-import-json" type="file" accept="application/json,.json" hidden />
+        <button id="btn-sidebar-backup" class="nav-item" type="button" title="Descargar respaldo JSON">
+          <span class="nav-icon" aria-hidden="true">💾</span>
+          <span class="nav-label">Respaldo JSON</span>
+        </button>
       </div>
-    </header>
+    </aside>
 
-    <!-- ================= Resumen ================= -->
-    <section id="summary" class="summary" aria-label="Resumen de la semana"></section>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-    <!-- ================= Navegación de vistas ================= -->
-    <nav class="views" role="tablist" aria-label="Vistas">
-      <button class="view-tab is-active" role="tab" aria-selected="true" aria-controls="view-semana" data-view="semana">Semana</button>
-      <button class="view-tab" role="tab" aria-selected="false" aria-controls="view-proyectos" data-view="proyectos">Proyectos</button>
-      <button class="view-tab" role="tab" aria-selected="false" aria-controls="view-materiales" data-view="materiales">Materiales</button>
-      <button class="view-tab" role="tab" aria-selected="false" aria-controls="view-fechas" data-view="fechas">Fechas</button>
-    </nav>
-
-    <main id="main" class="main">
-      <section id="view-semana" class="view is-active" role="tabpanel">
-        <div id="day-switcher" class="day-switcher" role="tablist" aria-label="Día"></div>
-        <div id="calendar" class="calendar-wrap"></div>
-        <p class="hint">Toca un espacio libre para crear una clase · toca una clase para ver asistencia, avance y materiales.</p>
-      </section>
-
-      <section id="view-proyectos" class="view" role="tabpanel" hidden>
-        <div id="projects"></div>
-      </section>
-
-      <section id="view-materiales" class="view" role="tabpanel" hidden>
-        <div class="view-toolbar">
-          <label class="switch">
-            <input id="filter-pending-kits" type="checkbox" />
-            <span>Mostrar solo pendientes</span>
-          </label>
+    <!-- ================= Contenido principal ================= -->
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <button id="btn-mobile-menu" class="icon-btn mobile-menu-btn" type="button" aria-label="Abrir menú">☰</button>
+          <div id="week-nav" class="week-nav" aria-label="Navegación de semanas">
+            <button id="btn-today" class="btn btn-secondary btn-sm" type="button">Hoy</button>
+            <button id="btn-prev-week" class="icon-btn" type="button" aria-label="Semana anterior">‹</button>
+            <button id="btn-next-week" class="icon-btn" type="button" aria-label="Semana siguiente">›</button>
+            <h1 id="week-label" class="week-label">Semana</h1>
+          </div>
+          <h1 id="section-title" class="week-label" hidden>Sección</h1>
         </div>
-        <div id="kits"></div>
-      </section>
 
-      <section id="view-fechas" class="view" role="tabpanel" hidden>
-        <div class="view-toolbar">
-          <button id="btn-new-special-inline" class="btn btn-secondary" type="button">⭐ Agendar fecha</button>
+        <div class="topbar-actions">
+          <button id="btn-new-course" class="btn btn-primary" type="button">
+            <span aria-hidden="true">＋</span><span class="hide-sm">Nueva clase</span>
+          </button>
+          <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Cambiar tema">🌙</button>
+          <details class="menu">
+            <summary class="icon-btn" aria-label="Más opciones">⋯</summary>
+            <div class="menu-panel" role="menu">
+              <button id="btn-new-special" class="menu-item" type="button" role="menuitem">⭐ Agendar fecha especial</button>
+              <button id="btn-new-plan-menu" class="menu-item" type="button" role="menuitem">📋 Nueva planificación</button>
+              <button id="btn-new-resource-menu" class="menu-item" type="button" role="menuitem">📚 Nuevo recurso</button>
+              <hr />
+              <button id="btn-export-ics" class="menu-item" type="button" role="menuitem">📆 Exportar a Google Calendar (.ics)</button>
+              <button id="btn-export-json" class="menu-item" type="button" role="menuitem">💾 Descargar respaldo</button>
+              <button id="btn-import-json" class="menu-item" type="button" role="menuitem">📂 Importar respaldo</button>
+              <hr />
+              <button id="btn-reset-demo" class="menu-item" type="button" role="menuitem">↺ Restaurar ejemplo</button>
+              <button id="btn-clear-all" class="menu-item danger" type="button" role="menuitem">🗑️ Vaciar todo</button>
+            </div>
+          </details>
+          <input id="input-import-json" type="file" accept="application/json,.json" hidden />
         </div>
-        <div id="specials"></div>
-      </section>
-    </main>
+      </header>
+
+      <section id="summary" class="summary" aria-label="Resumen de la semana"></section>
+
+      <main id="main" class="main">
+        <!-- VISTA 1: SEMANA -->
+        <section id="view-semana" class="view is-active" role="tabpanel">
+          <div id="day-switcher" class="day-switcher" role="tablist" aria-label="Día"></div>
+          <div id="calendar" class="calendar-wrap"></div>
+          <p class="hint">Toca un espacio libre para crear una clase · toca una clase para ver asistencia, avance y materiales.</p>
+        </section>
+
+        <!-- VISTA 2: PROYECTOS -->
+        <section id="view-proyectos" class="view" role="tabpanel" hidden>
+          <div id="projects"></div>
+        </section>
+
+        <!-- VISTA 3: MATERIALES -->
+        <section id="view-materiales" class="view" role="tabpanel" hidden>
+          <div class="view-toolbar">
+            <label class="switch">
+              <input id="filter-pending-kits" type="checkbox" />
+              <span>Mostrar solo pendientes</span>
+            </label>
+          </div>
+          <div id="kits"></div>
+        </section>
+
+        <!-- VISTA 4: FECHAS ESPECIALES -->
+        <section id="view-fechas" class="view" role="tabpanel" hidden>
+          <div class="view-toolbar">
+            <button id="btn-new-special-inline" class="btn btn-secondary" type="button">⭐ Agendar fecha</button>
+          </div>
+          <div id="specials"></div>
+        </section>
+
+        <!-- VISTA 5: PLANIFICACIÓN -->
+        <section id="view-planificacion" class="view" role="tabpanel" hidden>
+          <div class="toolbar-row">
+            <select id="filter-plan-course" class="toolbar-select" aria-label="Filtrar por grupo">
+              <option value="">Todos los grupos</option>
+            </select>
+            <button id="btn-new-plan" class="btn btn-primary" type="button">＋ Nueva planificación</button>
+          </div>
+          <div id="plans"></div>
+        </section>
+
+        <!-- VISTA 6: GRUPOS Y ESTUDIANTES -->
+        <section id="view-grupos" class="view" role="tabpanel" hidden>
+          <div id="groups"></div>
+        </section>
+
+        <!-- VISTA 7: BANCO DE RECURSOS -->
+        <section id="view-recursos" class="view" role="tabpanel" hidden>
+          <div class="toolbar-row">
+            <select id="filter-resource-cat" class="toolbar-select" aria-label="Filtrar por categoría">
+              <option value="">Todas las categorías</option>
+              <option value="Micro:bit">Micro:bit</option>
+              <option value="Arduino">Arduino</option>
+              <option value="LEGO">LEGO</option>
+              <option value="Scratch / Python">Scratch / Python</option>
+              <option value="Guía docente">Guía docente</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <button id="btn-new-resource" class="btn btn-primary" type="button">＋ Nuevo recurso</button>
+          </div>
+          <div id="resources"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <!-- ================= Panel de detalle de clase ================= -->
@@ -212,6 +311,89 @@
       </div>
       <footer class="modal-foot">
         <button type="button" class="btn btn-ghost" data-close-modal="modal-special">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ================= Modal: planificación ================= -->
+  <dialog id="modal-plan" class="modal">
+    <form id="form-plan" class="modal-form" method="dialog">
+      <header class="modal-head">
+        <h2>Nueva planificación</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-plan" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="form-grid">
+        <label class="field span-2">
+          <span>Título de la unidad o clase</span>
+          <input id="plan-title" type="text" required placeholder="Ej: Unidad 2: Sensores de distancia" />
+        </label>
+        <label class="field">
+          <span>Grupo</span>
+          <input id="plan-course" type="text" placeholder="Ej: Micro:bit 5to" />
+        </label>
+        <label class="field">
+          <span>Estado</span>
+          <select id="plan-status">
+            <option value="borrador">📝 Borrador</option>
+            <option value="en_curso">▶️ En curso</option>
+            <option value="dictada">✅ Dictada</option>
+          </select>
+        </label>
+        <label class="field span-2">
+          <span>Objetivos</span>
+          <textarea id="plan-objectives" rows="2" placeholder="¿Qué aprenderán los estudiantes?"></textarea>
+        </label>
+        <label class="field span-2">
+          <span>Contenidos</span>
+          <textarea id="plan-contents" rows="2" placeholder="Conceptos, componentes o bloques clave…"></textarea>
+        </label>
+        <label class="field span-2">
+          <span>Actividades</span>
+          <textarea id="plan-activities" rows="2" placeholder="Paso a paso de la clase…"></textarea>
+        </label>
+      </div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-plan">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ================= Modal: recurso ================= -->
+  <dialog id="modal-resource" class="modal">
+    <form id="form-resource" class="modal-form" method="dialog">
+      <header class="modal-head">
+        <h2>Nuevo recurso educativo</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-resource" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="form-grid">
+        <label class="field span-2">
+          <span>Título</span>
+          <input id="resource-title" type="text" required placeholder="Ej: Guía de sensores ultrasónicos" />
+        </label>
+        <label class="field">
+          <span>Categoría</span>
+          <select id="resource-category">
+            <option value="Micro:bit">Micro:bit</option>
+            <option value="Arduino">Arduino</option>
+            <option value="LEGO">LEGO</option>
+            <option value="Scratch / Python">Scratch / Python</option>
+            <option value="Guía docente">Guía docente</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Enlace (URL)</span>
+          <input id="resource-url" type="url" placeholder="https://..." />
+        </label>
+        <label class="field span-2">
+          <span>Descripción</span>
+          <textarea id="resource-description" rows="2" placeholder="Para qué sirve o en qué clase usarlo…"></textarea>
+        </label>
+      </div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-resource">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
       </footer>
     </form>
