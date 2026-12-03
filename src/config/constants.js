@@ -26,11 +26,26 @@ export const DAY_TO_JS_INDEX = Object.freeze({
   Viernes: 5
 });
 
+export const DAY_SHORT = Object.freeze({
+  Lunes: 'Lun',
+  Martes: 'Mar',
+  Miércoles: 'Mié',
+  Jueves: 'Jue',
+  Viernes: 'Vie'
+});
+
+/** Rango horario mínimo visible en la grilla (se expande según las clases cargadas). */
+export const CALENDAR = Object.freeze({
+  minStartHour: 8,
+  minEndHour: 17,
+  tones: 8
+});
+
 export const PROJECT_STATUSES = Object.freeze([
-  { id: 'armado', label: '🔧 En armado', badgeClass: 'badge-armado' },
-  { id: 'programacion', label: '💻 En programación', badgeClass: 'badge-programacion' },
-  { id: 'terminado', label: '✅ Terminado (falta entregar)', badgeClass: 'badge-terminado' },
-  { id: 'entregado', label: '🏆 Entregado / Evaluado', badgeClass: 'badge-entregado' }
+  { id: 'armado', label: '🔧 En armado', short: 'En armado', emoji: '🔧', badgeClass: 'badge-armado' },
+  { id: 'programacion', label: '💻 En programación', short: 'Programación', emoji: '💻', badgeClass: 'badge-programacion' },
+  { id: 'terminado', label: '✅ Terminado (falta entregar)', short: 'Terminado', emoji: '✅', badgeClass: 'badge-terminado' },
+  { id: 'entregado', label: '🏆 Entregado / Evaluado', short: 'Entregado', emoji: '🏆', badgeClass: 'badge-entregado' }
 ]);
 
 export const DEFAULT_STATE = {

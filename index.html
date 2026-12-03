@@ -2,141 +2,118 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Planificar · Agenda Docente de Robótica y Programación</title>
-  <meta name="description" content="Agenda docente semanal para cursos de robótica y programación: horario de lunes a viernes, asistencia, avance, estado de proyectos, checklist de kits, fechas especiales y exportación a Google Calendar (.ics)." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Planificar · Agenda Docente</title>
+  <meta name="description" content="Agenda semanal para docentes de robótica y programación: grilla por horas, asistencia, avance de proyectos, materiales, fechas especiales y exportación a Google Calendar." />
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <div class="app">
+    <!-- ================= Barra superior ================= -->
     <header class="topbar">
-      <div class="topbar-brand">
-        <div class="brand-mark" aria-hidden="true">🗓️</div>
-        <div>
-          <h1>Planificar · Agenda Docente</h1>
-          <p class="subtitle">Cursos de Robótica y Programación · Lunes a Viernes (America/Montevideo)</p>
-        </div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🗓️</span>
+        <span class="brand-name">Planificar</span>
+      </div>
+
+      <div class="week-nav" aria-label="Navegación de semanas">
+        <button id="btn-today" class="btn btn-secondary btn-sm" type="button">Hoy</button>
+        <button id="btn-prev-week" class="icon-btn" type="button" aria-label="Semana anterior">‹</button>
+        <button id="btn-next-week" class="icon-btn" type="button" aria-label="Semana siguiente">›</button>
+        <h1 id="week-label" class="week-label">Semana</h1>
       </div>
 
       <div class="topbar-actions">
-        <button id="btn-theme-toggle" class="btn btn-secondary" type="button" aria-label="Cambiar tema">🌙</button>
-        <button id="btn-new-course" class="btn btn-secondary" type="button">+ Nuevo curso</button>
-        <button id="btn-new-special" class="btn btn-secondary" type="button">+ Fecha especial</button>
-        <button id="btn-export-ics" class="btn btn-primary" type="button">
-          📆 Exportar a Google Calendar (.ics)
+        <button id="btn-new-course" class="btn btn-primary" type="button">
+          <span aria-hidden="true">＋</span><span class="hide-sm">Nueva clase</span>
         </button>
+        <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Cambiar tema">🌙</button>
+        <details class="menu">
+          <summary class="icon-btn" aria-label="Más opciones">⋯</summary>
+          <div class="menu-panel" role="menu">
+            <button id="btn-new-special" class="menu-item" type="button" role="menuitem">⭐ Agendar fecha especial</button>
+            <button id="btn-export-ics" class="menu-item" type="button" role="menuitem">📆 Exportar a Google Calendar (.ics)</button>
+            <hr />
+            <button id="btn-export-json" class="menu-item" type="button" role="menuitem">💾 Descargar respaldo</button>
+            <button id="btn-import-json" class="menu-item" type="button" role="menuitem">📂 Importar respaldo</button>
+            <hr />
+            <button id="btn-reset-demo" class="menu-item" type="button" role="menuitem">↺ Restaurar ejemplo</button>
+            <button id="btn-clear-all" class="menu-item danger" type="button" role="menuitem">🗑️ Vaciar agenda</button>
+          </div>
+        </details>
+        <input id="input-import-json" type="file" accept="application/json,.json" hidden />
       </div>
     </header>
 
-    <section class="summary-strip" aria-label="Resumen semanal">
-      <div class="summary-item">
-        <span class="summary-label">Cursos activos</span>
-        <strong id="stat-courses" class="summary-value">0</strong>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Asistencia promedio</span>
-        <strong id="stat-attendance" class="summary-value">0%</strong>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Kits listos</span>
-        <strong id="stat-kits" class="summary-value">0 / 0</strong>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Fechas especiales</span>
-        <strong id="stat-specials" class="summary-value">0</strong>
-      </div>
-    </section>
+    <!-- ================= Resumen ================= -->
+    <section id="summary" class="summary" aria-label="Resumen de la semana"></section>
 
-    <nav class="tabs-bar" role="tablist" aria-label="Secciones de la agenda">
-      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="horario">
-        🗓️ Horario Semanal
-      </button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="proyectos">
-        🚀 Proyectos y Entregas
-      </button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="kits">
-        🧰 Checklist de Kits
-      </button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="especiales">
-        ⭐ Fechas Especiales
-      </button>
+    <!-- ================= Navegación de vistas ================= -->
+    <nav class="views" role="tablist" aria-label="Vistas">
+      <button class="view-tab is-active" role="tab" aria-selected="true" aria-controls="view-semana" data-view="semana">Semana</button>
+      <button class="view-tab" role="tab" aria-selected="false" aria-controls="view-proyectos" data-view="proyectos">Proyectos</button>
+      <button class="view-tab" role="tab" aria-selected="false" aria-controls="view-materiales" data-view="materiales">Materiales</button>
+      <button class="view-tab" role="tab" aria-selected="false" aria-controls="view-fechas" data-view="fechas">Fechas</button>
     </nav>
 
-    <main class="main-content">
-      <section id="tab-horario" class="tab-panel active" role="tabpanel">
-        <div class="panel-header">
-          <div>
-            <h2>Horario Semanal y Clases</h2>
-            <p class="panel-desc">Cursos organizados de Lunes a Viernes. Ajusta asistencia, avance y estado directo desde cada clase.</p>
-          </div>
-          <div class="panel-controls">
-            <button id="btn-export-json" class="btn btn-ghost" type="button" title="Descargar respaldo JSON">💾 Exportar respaldo</button>
-            <button id="btn-import-json" class="btn btn-ghost" type="button" title="Importar respaldo JSON">📂 Importar</button>
-            <input id="input-import-json" type="file" accept="application/json,.json" hidden />
-            <button id="btn-reset-demo" class="btn btn-ghost" type="button" title="Restaurar cursos de ejemplo">Restaurar ejemplo</button>
-            <button id="btn-clear-all" class="btn btn-ghost danger-text" type="button" title="Vaciar agenda">Vaciar agenda</button>
-          </div>
-        </div>
-        <div id="week-grid" class="week-grid"></div>
+    <main id="main" class="main">
+      <section id="view-semana" class="view is-active" role="tabpanel">
+        <div id="day-switcher" class="day-switcher" role="tablist" aria-label="Día"></div>
+        <div id="calendar" class="calendar-wrap"></div>
+        <p class="hint">Toca un espacio libre para crear una clase · toca una clase para ver asistencia, avance y materiales.</p>
       </section>
 
-      <section id="tab-proyectos" class="tab-panel" role="tabpanel" hidden>
-        <div class="panel-header">
-          <div>
-            <h2>Estado de Proyectos y Entregas</h2>
-            <p class="panel-desc">Cambia con un clic el estado de cada curso entre armado, programación, terminado o entregado.</p>
-          </div>
-        </div>
-        <div id="projects-list" class="cards-grid"></div>
+      <section id="view-proyectos" class="view" role="tabpanel" hidden>
+        <div id="projects"></div>
       </section>
 
-      <section id="tab-kits" class="tab-panel" role="tabpanel" hidden>
-        <div class="panel-header">
-          <div>
-            <h2>Checklist de Kits y Materiales</h2>
-            <p class="panel-desc">Marca los componentes listos para llevar al aula (Arduino, Micro:bit, LEGO, sensores, impresión 3D).</p>
-          </div>
-          <div class="panel-controls">
-            <label class="toggle-inline">
-              <input id="filter-pending-kits" type="checkbox" />
-              <span>Solo pendientes</span>
-            </label>
-          </div>
+      <section id="view-materiales" class="view" role="tabpanel" hidden>
+        <div class="view-toolbar">
+          <label class="switch">
+            <input id="filter-pending-kits" type="checkbox" />
+            <span>Mostrar solo pendientes</span>
+          </label>
         </div>
-        <div id="kits-list" class="cards-grid"></div>
+        <div id="kits"></div>
       </section>
 
-      <section id="tab-especiales" class="tab-panel" role="tabpanel" hidden>
-        <div class="panel-header">
-          <div>
-            <h2>Fechas Especiales</h2>
-            <p class="panel-desc">Muestras anuales, entregas finales o evaluaciones en fechas puntuales. Se incluyen al exportar el archivo .ics.</p>
-          </div>
-          <button id="btn-new-special-inline" class="btn btn-primary" type="button">+ Agendar fecha especial</button>
+      <section id="view-fechas" class="view" role="tabpanel" hidden>
+        <div class="view-toolbar">
+          <button id="btn-new-special-inline" class="btn btn-secondary" type="button">⭐ Agendar fecha</button>
         </div>
-        <div id="specials-list" class="cards-grid"></div>
+        <div id="specials"></div>
       </section>
     </main>
   </div>
 
-  <!-- MODAL: NUEVO / EDITAR CURSO -->
+  <!-- ================= Panel de detalle de clase ================= -->
+  <dialog id="drawer" class="drawer" aria-label="Detalle de la clase">
+    <div id="drawer-content" class="drawer-inner"></div>
+  </dialog>
+
+  <!-- ================= Modal: clase ================= -->
   <dialog id="modal-course" class="modal">
-    <form id="form-course" class="modal-form" method="dialog">
-      <div class="modal-header">
-        <h3 id="modal-course-title">Nuevo Curso</h3>
-        <button type="button" class="btn-icon" data-close-modal="modal-course" aria-label="Cerrar">✕</button>
-      </div>
+    <form id="form-course" class="modal-form" method="dialog" novalidate>
+      <header class="modal-head">
+        <h2 id="modal-course-title">Nueva clase</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-course" aria-label="Cerrar">✕</button>
+      </header>
+      <input type="hidden" id="course-id" />
       <div class="form-grid">
-        <input type="hidden" id="course-id" />
-        <label class="field">
-          <span>Nombre del curso *</span>
-          <input id="course-name" type="text" required placeholder="Ej: Micro:bit 5to A" />
+        <label class="field span-2">
+          <span>Grupo / curso</span>
+          <input id="course-name" type="text" required placeholder="Ej: 2do A" autocomplete="off" />
         </label>
         <label class="field">
-          <span>Día de la semana *</span>
+          <span>Día</span>
           <select id="course-day" required>
             <option value="Lunes">Lunes</option>
             <option value="Martes">Martes</option>
@@ -146,34 +123,34 @@
           </select>
         </label>
         <label class="field">
-          <span>Hora inicio *</span>
-          <input id="course-start" type="time" required value="08:30" />
+          <span>Aula / laboratorio</span>
+          <input id="course-room" type="text" placeholder="Ej: Lab. Robótica" />
         </label>
         <label class="field">
-          <span>Hora fin *</span>
-          <input id="course-end" type="time" required value="10:00" />
+          <span>Inicio</span>
+          <input id="course-start" type="time" required value="08:00" step="300" />
         </label>
         <label class="field">
-          <span>Aula / Laboratorio *</span>
-          <input id="course-room" type="text" required placeholder="Ej: Lab. Robótica 1" />
+          <span>Fin</span>
+          <input id="course-end" type="time" required value="09:00" step="300" />
         </label>
-        <label class="field">
+        <label class="field span-2">
           <span>Proyecto actual</span>
-          <input id="course-project" type="text" placeholder="Ej: Estación meteorológica" />
+          <input id="course-project" type="text" placeholder="Ej: Semáforo con Micro:bit" />
         </label>
         <label class="field">
-          <span>Estudiantes presentes</span>
-          <input id="course-present" type="number" min="0" value="18" />
+          <span>Presentes</span>
+          <input id="course-present" type="number" min="0" value="0" inputmode="numeric" />
         </label>
         <label class="field">
           <span>Total de estudiantes</span>
-          <input id="course-total" type="number" min="1" value="20" />
+          <input id="course-total" type="number" min="1" value="20" inputmode="numeric" />
         </label>
-        <label class="field full">
-          <span>Avance del curso (<span id="course-progress-val">40</span>%)</span>
-          <input id="course-progress" type="range" min="0" max="100" step="5" value="40" />
+        <label class="field span-2">
+          <span>Avance · <output id="course-progress-val">0</output>%</span>
+          <input id="course-progress" type="range" min="0" max="100" step="5" value="0" />
         </label>
-        <label class="field full">
+        <label class="field span-2">
           <span>Estado del proyecto</span>
           <select id="course-status">
             <option value="armado">🔧 En armado</option>
@@ -183,27 +160,28 @@
           </select>
         </label>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-close-modal="modal-course">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar curso</button>
-      </div>
+      <p id="course-error" class="form-error" role="alert" hidden></p>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-course">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </footer>
     </form>
   </dialog>
 
-  <!-- MODAL: NUEVA FECHA ESPECIAL -->
+  <!-- ================= Modal: fecha especial ================= -->
   <dialog id="modal-special" class="modal">
     <form id="form-special" class="modal-form" method="dialog">
-      <div class="modal-header">
-        <h3>Agendar Fecha Especial</h3>
-        <button type="button" class="btn-icon" data-close-modal="modal-special" aria-label="Cerrar">✕</button>
-      </div>
+      <header class="modal-head">
+        <h2>Fecha especial</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-special" aria-label="Cerrar">✕</button>
+      </header>
       <div class="form-grid">
-        <label class="field full">
-          <span>Título del evento *</span>
-          <input id="special-title" type="text" required placeholder="Ej: Muestra Anual de Robótica" />
+        <label class="field span-2">
+          <span>Título</span>
+          <input id="special-title" type="text" required placeholder="Ej: Muestra anual de robótica" />
         </label>
         <label class="field">
-          <span>Tipo *</span>
+          <span>Tipo</span>
           <select id="special-type">
             <option value="Muestra anual">🎪 Muestra anual</option>
             <option value="Entrega final">📦 Entrega final</option>
@@ -212,30 +190,30 @@
           </select>
         </label>
         <label class="field">
-          <span>Curso / Grupo</span>
-          <input id="special-course" type="text" placeholder="Ej: Todos los grupos / 6to Año" />
+          <span>Grupo</span>
+          <input id="special-course" type="text" placeholder="Ej: Todos" />
         </label>
         <label class="field">
-          <span>Fecha *</span>
+          <span>Fecha</span>
           <input id="special-date" type="date" required />
         </label>
         <label class="field">
-          <span>Hora *</span>
+          <span>Hora</span>
           <input id="special-time" type="time" required value="14:00" />
         </label>
-        <label class="field full">
-          <span>Lugar / Aula</span>
-          <input id="special-location" type="text" placeholder="Ej: Salón de Actos / Lab. Principal" />
+        <label class="field span-2">
+          <span>Lugar</span>
+          <input id="special-location" type="text" placeholder="Ej: Salón de actos" />
         </label>
-        <label class="field full">
+        <label class="field span-2">
           <span>Notas</span>
-          <textarea id="special-notes" rows="2" placeholder="Detalles, materiales extra o recordatorios..."></textarea>
+          <textarea id="special-notes" rows="2" placeholder="Materiales extra, recordatorios…"></textarea>
         </label>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-close-modal="modal-special">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar fecha</button>
-      </div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-special">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </footer>
     </form>
   </dialog>
 

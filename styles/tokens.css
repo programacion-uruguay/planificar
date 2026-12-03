@@ -1,87 +1,130 @@
 /* ==========================================================================
-   Design Tokens — Planificar
+   Design tokens — Planificar v2
+   Paleta neutra cálida + 8 tonos de grupo (claro y oscuro).
    ========================================================================== */
 :root {
-  /* Typography */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color-scheme: light;
 
-  /* Spacing & Radii */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
+  /* Tipografía */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
+  /* Espaciado */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
 
-  /* Light Theme Palette */
-  --bg: #f5f7fa;
+  /* Radios */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-full: 999px;
+
+  /* Superficies */
+  --bg: #f7f7f5;
   --surface: #ffffff;
-  --surface-muted: #eef1f6;
-  --surface-hover: #e5e9f0;
-  --border: #dfe4ec;
-  --border-strong: #c4ccd9;
+  --surface-2: #f2f2ef;
+  --surface-3: #e9e9e5;
+  --line: #e4e4df;
+  --line-strong: #d2d2cc;
 
-  --text: #111827;
-  --text-muted: #4b5563;
-  --text-subtle: #6b7280;
+  /* Texto */
+  --fg: #1c1c1a;
+  --fg-muted: #5f5f5a;
+  --fg-subtle: #8a8a84;
 
-  --primary: #0f62fe;
-  --primary-hover: #0353e9;
-  --primary-foreground: #ffffff;
-  --primary-soft: #edf4ff;
-  --primary-border: #bfd6ff;
+  /* Acento */
+  --accent: #1a73e8;
+  --accent-hover: #1765cc;
+  --accent-fg: #ffffff;
+  --accent-soft: #e8f0fe;
 
-  --success: #15803d;
-  --success-soft: #dcfce7;
-  --warning: #a16207;
-  --warning-soft: #fef9c3;
-  --info: #0369a1;
-  --info-soft: #e0f2fe;
-  --danger: #dc2626;
-  --danger-soft: #fee2e2;
+  /* Estados */
+  --ok: #188038;
+  --ok-soft: #e6f4ea;
+  --warn: #b06000;
+  --warn-soft: #fef3e0;
+  --danger: #d93025;
+  --danger-soft: #fce8e6;
+  --now: #ea4335;
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.16);
+  /* Sombras */
+  --shadow-1: 0 1px 2px rgba(28, 28, 26, 0.06);
+  --shadow-2: 0 2px 6px rgba(28, 28, 26, 0.08), 0 1px 2px rgba(28, 28, 26, 0.05);
+  --shadow-3: 0 18px 48px rgba(28, 28, 26, 0.18), 0 2px 8px rgba(28, 28, 26, 0.08);
 
-  --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Movimiento */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-fast: 140ms;
+  --t-med: 220ms;
+
+  /* Calendario */
+  --hour-h: 64px;
+  --gutter-w: 56px;
+
+  /* Tonos de grupo: fondo / texto / punto */
+  --tone-0-bg: #e3edfd; --tone-0-fg: #174ea6; --tone-0-dot: #4285f4;
+  --tone-1-bg: #ddf3ec; --tone-1-fg: #0b6b50; --tone-1-dot: #12a37a;
+  --tone-2-bg: #fdefd7; --tone-2-fg: #8a4b00; --tone-2-dot: #f29900;
+  --tone-3-bg: #fce4e2; --tone-3-fg: #a50e0e; --tone-3-dot: #e8574b;
+  --tone-4-bg: #e7f2dd; --tone-4-fg: #3a6b12; --tone-4-dot: #6aa84f;
+  --tone-5-bg: #fde3ef; --tone-5-fg: #9c1659; --tone-5-dot: #e0548e;
+  --tone-6-bg: #dff1f7; --tone-6-fg: #0b5d78; --tone-6-dot: #1e9bc4;
+  --tone-7-bg: #e9e7fb; --tone-7-fg: #3d32a8; --tone-7-dot: #6b5fd6;
 }
 
-[data-theme="dark"] {
-  --bg: #0b0f17;
-  --surface: #131926;
-  --surface-muted: #1b2333;
-  --surface-hover: #232d42;
-  --border: #263044;
-  --border-strong: #374561;
+[data-theme='dark'] {
+  color-scheme: dark;
 
-  --text: #f3f4f6;
-  --text-muted: #9ca3af;
-  --text-subtle: #6b7280;
+  --bg: #111214;
+  --surface: #191a1d;
+  --surface-2: #202125;
+  --surface-3: #2a2b30;
+  --line: #2c2d32;
+  --line-strong: #3b3c42;
 
-  --primary: #4589ff;
-  --primary-hover: #6ea6ff;
-  --primary-foreground: #081120;
-  --primary-soft: rgba(69, 137, 255, 0.14);
-  --primary-border: rgba(69, 137, 255, 0.35);
+  --fg: #ececea;
+  --fg-muted: #a5a5a0;
+  --fg-subtle: #75756f;
 
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.14);
-  --warning: #facc15;
-  --warning-soft: rgba(250, 204, 21, 0.14);
-  --info: #38bdf8;
-  --info-soft: rgba(56, 189, 248, 0.14);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.14);
+  --accent: #8ab4f8;
+  --accent-hover: #aecbfa;
+  --accent-fg: #0b1a33;
+  --accent-soft: rgba(138, 180, 248, 0.14);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 24px 48px rgba(0, 0, 0, 0.65);
+  --ok: #81c995;
+  --ok-soft: rgba(129, 201, 149, 0.14);
+  --warn: #fdd663;
+  --warn-soft: rgba(253, 214, 99, 0.14);
+  --danger: #f28b82;
+  --danger-soft: rgba(242, 139, 130, 0.14);
+  --now: #f28b82;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 20px 56px rgba(0, 0, 0, 0.6);
+
+  --tone-0-bg: #1f3354; --tone-0-fg: #c6dafc; --tone-0-dot: #8ab4f8;
+  --tone-1-bg: #12392f; --tone-1-fg: #b3eedb; --tone-1-dot: #4fd1a5;
+  --tone-2-bg: #3d2d10; --tone-2-fg: #fde3a7; --tone-2-dot: #fbbc04;
+  --tone-3-bg: #43201e; --tone-3-fg: #fbcfcb; --tone-3-dot: #f28b82;
+  --tone-4-bg: #253619; --tone-4-fg: #d2ecbf; --tone-4-dot: #93c47d;
+  --tone-5-bg: #431d30; --tone-5-fg: #fcc9df; --tone-5-dot: #f48fb1;
+  --tone-6-bg: #133746; --tone-6-fg: #bde6f3; --tone-6-dot: #67c8e6;
+  --tone-7-bg: #2a2650; --tone-7-fg: #d4d0fb; --tone-7-dot: #a59cf2;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --hour-h: 72px;
+    --gutter-w: 48px;
+  }
 }

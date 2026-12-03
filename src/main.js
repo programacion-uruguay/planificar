@@ -1,46 +1,119 @@
 /**
- * Punto de entrada principal de Planificar.
- * Conecta el Store reactivo con los componentes de interfaz y eventos.
+ * Punto de entrada de Planificar.
+ * Conecta el Store (datos) con los componentes (vista) y maneja el estado de UI:
+ * vista activa, semana visible, día activo en móvil y clase abierta en el panel.
  * @module main
  */
 
-import { THEME_STORAGE_KEY, getStatusMeta } from './config/constants.js';
+import { DAY_SHORT, PROJECT_STATUSES, THEME_STORAGE_KEY, getStatusMeta } from './config/constants.js';
 import { createStore } from './state/store.js';
 import { downloadIcsFile } from './services/icsExporter.js';
 import { createToast } from './utils/dom.js';
+import { setTonePalette, toneForName } from './utils/color.js';
+import { formatWeekLabel, getWeekDays, toIsoDate, toMinutes } from './utils/time.js';
 import { renderSummaryBar } from './components/SummaryBar.js';
-import { renderWeekSchedule } from './components/WeekSchedule.js';
+import { renderCalendarGrid } from './components/CalendarGrid.js';
+import { renderCourseDrawer } from './components/CourseDrawer.js';
 import { renderProjectsBoard } from './components/ProjectsBoard.js';
 import { renderKitsChecklist } from './components/KitsChecklist.js';
 import { renderSpecialsList } from './components/SpecialsList.js';
 
 const store = createStore();
-const showToast = createToast(document.getElementById('toast'));
+const toast = createToast(document.getElementById('toast'));
+const $ = (id) => document.getElementById(id);
 
-const dom = {
-  weekGrid: document.getElementById('week-grid'),
-  projectsList: document.getElementById('projects-list'),
-  kitsList: document.getElementById('kits-list'),
-  specialsList: document.getElementById('specials-list'),
-  filterPendingKits: document.getElementById('filter-pending-kits'),
-  modalCourse: document.getElementById('modal-course'),
-  formCourse: document.getElementById('form-course'),
-  modalSpecial: document.getElementById('modal-special'),
-  formSpecial: document.getElementById('form-special'),
-  themeToggle: document.getElementById('btn-theme-toggle'),
-  importInput: document.getElementById('input-import-json')
+/* ------------------------------------------------------------------ */
+/* Estado de interfaz (no se guarda)                                  */
+/* ------------------------------------------------------------------ */
+const jsToDay = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes' };
+
+const ui = {
+  view: 'semana',
+  weekOffset: 0,
+  activeDay: jsToDay[new Date().getDay()] || 'Lunes',
+  openCourseId: null
 };
 
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  if (dom.themeToggle) {
-    dom.themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
-    dom.themeToggle.title = theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+const el = {
+  summary: $('summary'),
+  weekLabel: $('week-label'),
+  daySwitcher: $('day-switcher'),
+  calendar: $('calendar'),
+  projects: $('projects'),
+  kits: $('kits'),
+  specials: $('specials'),
+  filterPending: $('filter-pending-kits'),
+  drawer: $('drawer'),
+  drawerContent: $('drawer-content'),
+  modalCourse: $('modal-course'),
+  formCourse: $('form-course'),
+  courseError: $('course-error'),
+  modalSpecial: $('modal-special'),
+  formSpecial: $('form-special'),
+  themeToggle: $('btn-theme-toggle'),
+  importInput: $('input-import-json'),
+  menu: document.querySelector('.menu')
+};
+
+/* ------------------------------------------------------------------ */
+/* Render                                                             */
+/* ------------------------------------------------------------------ */
+function renderDaySwitcher(state, weekDays) {
+  const todayIso = toIsoDate(new Date());
+  el.daySwitcher.innerHTML = weekDays
+    .map((wd) => {
+      const dots = state.courses
+        .filter((c) => c.day === wd.day)
+        .slice(0, 4)
+        .map((c) => `<i class="tone-${toneForName(c.name)}"></i>`)
+        .join('');
+      const cls = [wd.day === ui.activeDay ? 'is-active' : '', wd.iso === todayIso ? 'is-today' : ''].join(' ');
+      return `
+        <button type="button" class="day-pill ${cls}" role="tab" aria-selected="${wd.day === ui.activeDay}" data-select-day="${wd.day}">
+          <span class="cal-dow">${DAY_SHORT[wd.day]}</span>
+          <strong>${wd.date.getDate()}</strong>
+          <span class="day-pill-dots">${dots}</span>
+        </button>`;
+    })
+    .join('');
+}
+
+function render(state = store.getState()) {
+  const now = new Date();
+  const weekDays = getWeekDays(now, ui.weekOffset);
+  setTonePalette(state.courses);
+
+  el.weekLabel.textContent = formatWeekLabel(weekDays);
+  renderSummaryBar(el.summary, state, { now });
+  renderDaySwitcher(state, weekDays);
+  renderCalendarGrid(el.calendar, state, { weekDays, activeDay: ui.activeDay, now });
+  renderProjectsBoard(el.projects, state);
+  renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
+  renderSpecialsList(el.specials, state, { now });
+
+  if (ui.openCourseId) {
+    const course = state.courses.find((c) => c.id === ui.openCourseId);
+    if (course) {
+      renderCourseDrawer(el.drawerContent, course);
+    } else {
+      closeDrawer();
+    }
   }
+}
+
+store.subscribe(render);
+
+/* ------------------------------------------------------------------ */
+/* Tema                                                               */
+/* ------------------------------------------------------------------ */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  el.themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+  el.themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
-    // Ignorar en modo privado
+    /* modo privado */
   }
 }
 
@@ -51,234 +124,336 @@ function initTheme() {
   } catch {
     saved = null;
   }
-  const prefersDark =
-    globalThis.matchMedia && globalThis.matchMedia('(prefers-color-scheme: dark)').matches;
+  const prefersDark = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches;
   applyTheme(saved || (prefersDark ? 'dark' : 'light'));
 }
 
-function renderApp(state) {
-  renderSummaryBar(state);
-  renderWeekSchedule(dom.weekGrid, state);
-  renderProjectsBoard(dom.projectsList, state);
-  renderKitsChecklist(dom.kitsList, state, {
-    onlyPending: Boolean(dom.filterPendingKits?.checked)
+/* ------------------------------------------------------------------ */
+/* Vistas, semana y día                                               */
+/* ------------------------------------------------------------------ */
+function setView(view) {
+  ui.view = view;
+  document.querySelectorAll('.view-tab').forEach((tab) => {
+    const active = tab.dataset.view === view;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
   });
-  renderSpecialsList(dom.specialsList, state);
+  document.querySelectorAll('.view').forEach((panel) => {
+    const active = panel.id === `view-${view}`;
+    panel.classList.toggle('is-active', active);
+    panel.hidden = !active;
+  });
 }
 
-function openCourseModal(courseId = null) {
-  const title = document.getElementById('modal-course-title');
-  dom.formCourse.reset();
+document.querySelectorAll('.view-tab').forEach((tab) => {
+  tab.addEventListener('click', () => setView(tab.dataset.view));
+});
+
+$('btn-prev-week').addEventListener('click', () => {
+  ui.weekOffset -= 1;
+  render();
+});
+$('btn-next-week').addEventListener('click', () => {
+  ui.weekOffset += 1;
+  render();
+});
+$('btn-today').addEventListener('click', () => {
+  ui.weekOffset = 0;
+  ui.activeDay = jsToDay[new Date().getDay()] || 'Lunes';
+  setView('semana');
+  render();
+});
+
+/* ------------------------------------------------------------------ */
+/* Panel de detalle                                                   */
+/* ------------------------------------------------------------------ */
+function openDrawer(courseId) {
+  const course = store.getState().courses.find((c) => c.id === courseId);
+  if (!course) return;
+  ui.openCourseId = courseId;
+  renderCourseDrawer(el.drawerContent, course);
+  if (!el.drawer.open) el.drawer.showModal();
+}
+
+function closeDrawer() {
+  ui.openCourseId = null;
+  if (el.drawer.open) el.drawer.close();
+}
+
+el.drawer.addEventListener('close', () => {
+  ui.openCourseId = null;
+});
+
+/* Cerrar diálogos al tocar el fondo */
+document.querySelectorAll('dialog').forEach((dlg) => {
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Modal de clase                                                     */
+/* ------------------------------------------------------------------ */
+const pad = (n) => String(n).padStart(2, '0');
+
+function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
+  el.formCourse.reset();
+  el.courseError.hidden = true;
+  $('course-id').value = '';
 
   if (courseId) {
     const c = store.getState().courses.find((item) => item.id === courseId);
     if (!c) return;
-    title.textContent = 'Editar Curso';
-    document.getElementById('course-id').value = c.id;
-    document.getElementById('course-name').value = c.name;
-    document.getElementById('course-day').value = c.day;
-    document.getElementById('course-start').value = c.start;
-    document.getElementById('course-end').value = c.end;
-    document.getElementById('course-room').value = c.room;
-    document.getElementById('course-project').value = c.project || '';
-    document.getElementById('course-present').value = c.present;
-    document.getElementById('course-total').value = c.total;
-    document.getElementById('course-progress').value = c.progress;
-    document.getElementById('course-progress-val').textContent = String(c.progress);
-    document.getElementById('course-status').value = c.status;
+    $('modal-course-title').textContent = 'Editar clase';
+    $('course-id').value = c.id;
+    $('course-name').value = c.name;
+    $('course-day').value = c.day;
+    $('course-start').value = c.start;
+    $('course-end').value = c.end;
+    $('course-room').value = c.room;
+    $('course-project').value = c.project || '';
+    $('course-present').value = c.present;
+    $('course-total').value = c.total;
+    $('course-progress').value = c.progress;
+    $('course-status').value = c.status;
   } else {
-    title.textContent = 'Nuevo Curso';
-    document.getElementById('course-id').value = '';
-    document.getElementById('course-progress-val').textContent = '40';
+    $('modal-course-title').textContent = 'Nueva clase';
+    $('course-day').value = day || ui.activeDay;
+    if (hour !== null) {
+      $('course-start').value = `${pad(hour)}:00`;
+      $('course-end').value = `${pad(Math.min(hour + 1, 23))}:00`;
+    }
   }
-  dom.modalCourse.showModal();
+  $('course-progress-val').textContent = $('course-progress').value;
+  el.modalCourse.showModal();
+  $('course-name').focus();
 }
 
+$('course-progress').addEventListener('input', (e) => {
+  $('course-progress-val').textContent = e.target.value;
+});
+
+el.formCourse.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const payload = {
+    name: $('course-name').value,
+    day: $('course-day').value,
+    start: $('course-start').value,
+    end: $('course-end').value,
+    room: $('course-room').value,
+    project: $('course-project').value,
+    present: $('course-present').value,
+    total: $('course-total').value,
+    progress: $('course-progress').value,
+    status: $('course-status').value
+  };
+
+  const error = !payload.name.trim()
+    ? 'Escribe el nombre del grupo.'
+    : !payload.start || !payload.end
+      ? 'Indica la hora de inicio y de fin.'
+      : toMinutes(payload.end) <= toMinutes(payload.start)
+        ? 'La hora de fin debe ser posterior a la de inicio.'
+        : '';
+
+  if (error) {
+    el.courseError.textContent = error;
+    el.courseError.hidden = false;
+    return;
+  }
+
+  const id = $('course-id').value;
+  if (id) {
+    store.updateCourse(id, payload);
+    toast('Clase actualizada');
+  } else {
+    const created = store.addCourse(payload);
+    ui.activeDay = created.day;
+    render();
+    toast('Clase creada');
+  }
+  el.modalCourse.close();
+});
+
+/* ------------------------------------------------------------------ */
+/* Modal de fecha especial                                            */
+/* ------------------------------------------------------------------ */
 function openSpecialModal() {
-  dom.formSpecial.reset();
-  document.getElementById('special-date').value = new Date().toISOString().slice(0, 10);
-  dom.modalSpecial.showModal();
+  el.formSpecial.reset();
+  $('special-date').value = toIsoDate(new Date());
+  el.modalSpecial.showModal();
+  $('special-title').focus();
 }
 
-/* Suscripción reactiva al Store */
-store.subscribe(renderApp);
-
-/* Navegación por pestañas */
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle('active', active);
-      b.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-    document.querySelectorAll('.tab-panel').forEach((panel) => {
-      const isMatch = panel.id === `tab-${tab}`;
-      panel.classList.toggle('active', isMatch);
-      panel.hidden = !isMatch;
-    });
+el.formSpecial.addEventListener('submit', (e) => {
+  e.preventDefault();
+  store.addSpecial({
+    title: $('special-title').value,
+    type: $('special-type').value,
+    course: $('special-course').value,
+    date: $('special-date').value,
+    time: $('special-time').value,
+    location: $('special-location').value,
+    notes: $('special-notes').value
   });
+  el.modalSpecial.close();
+  toast('Fecha especial agendada');
 });
 
-/* Acciones globales de barra superior */
-dom.themeToggle?.addEventListener('click', () => {
-  const current = document.documentElement.getAttribute('data-theme') || 'light';
-  applyTheme(current === 'dark' ? 'light' : 'dark');
+document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+  btn.addEventListener('click', () => $(btn.dataset.closeModal).close());
 });
 
-document.getElementById('btn-new-course').addEventListener('click', () => openCourseModal());
-document.getElementById('btn-new-special').addEventListener('click', openSpecialModal);
-document.getElementById('btn-new-special-inline').addEventListener('click', openSpecialModal);
+/* ------------------------------------------------------------------ */
+/* Barra superior y menú                                              */
+/* ------------------------------------------------------------------ */
+const closeMenu = () => el.menu.removeAttribute('open');
 
-document.getElementById('btn-export-ics').addEventListener('click', () => {
+document.addEventListener('click', (e) => {
+  if (el.menu.open && !el.menu.contains(e.target)) closeMenu();
+});
+
+el.themeToggle.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+
+$('btn-new-course').addEventListener('click', () => openCourseModal());
+$('btn-new-special-inline').addEventListener('click', openSpecialModal);
+
+$('btn-new-special').addEventListener('click', () => {
+  closeMenu();
+  openSpecialModal();
+});
+
+$('btn-export-ics').addEventListener('click', () => {
+  closeMenu();
   downloadIcsFile(store.getState());
-  showToast('Archivo agenda-planificar.ics descargado');
+  toast('Archivo .ics descargado — impórtalo en Google Calendar');
 });
 
-document.getElementById('btn-export-json').addEventListener('click', () => {
+$('btn-export-json').addEventListener('click', () => {
+  closeMenu();
   const blob = new Blob([store.exportJson()], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `respaldo-planificar-${new Date().toISOString().slice(0, 10)}.json`;
+  const a = Object.assign(document.createElement('a'), {
+    href: url,
+    download: `respaldo-planificar-${toIsoDate(new Date())}.json`
+  });
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  showToast('Respaldo JSON descargado');
+  toast('Respaldo descargado');
 });
 
-document.getElementById('btn-import-json').addEventListener('click', () => {
-  dom.importInput.click();
+$('btn-import-json').addEventListener('click', () => {
+  closeMenu();
+  el.importInput.click();
 });
 
-dom.importInput.addEventListener('change', async (e) => {
+el.importInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   try {
-    const text = await file.text();
-    store.importJson(text);
-    showToast('Agenda importada correctamente');
+    store.importJson(await file.text());
+    toast('Respaldo importado');
   } catch {
-    showToast('Error: archivo JSON inválido');
+    toast('El archivo no es un respaldo válido');
   } finally {
-    dom.importInput.value = '';
+    el.importInput.value = '';
   }
 });
 
-document.getElementById('btn-reset-demo').addEventListener('click', () => {
+$('btn-reset-demo').addEventListener('click', () => {
+  closeMenu();
+  if (!confirm('¿Reemplazar la agenda actual por los datos de ejemplo?')) return;
   store.resetDemo();
-  showToast('Datos de ejemplo restaurados');
+  toast('Ejemplo restaurado');
 });
 
-document.getElementById('btn-clear-all').addEventListener('click', () => {
+$('btn-clear-all').addEventListener('click', () => {
+  closeMenu();
+  if (!confirm('¿Vaciar toda la agenda? Te recomendamos descargar un respaldo antes.')) return;
   store.clearAll();
-  showToast('Agenda vaciada');
+  toast('Agenda vaciada');
 });
 
-dom.filterPendingKits.addEventListener('change', () => renderApp(store.getState()));
+el.filterPending.addEventListener('change', () => render());
 
-document.getElementById('course-progress').addEventListener('input', (e) => {
-  document.getElementById('course-progress-val').textContent = e.target.value;
-});
-
-document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.getElementById(btn.dataset.closeModal).close();
-  });
-});
-
-/* Formularios */
-dom.formCourse.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const id = document.getElementById('course-id').value;
-  const payload = {
-    name: document.getElementById('course-name').value,
-    day: document.getElementById('course-day').value,
-    start: document.getElementById('course-start').value,
-    end: document.getElementById('course-end').value,
-    room: document.getElementById('course-room').value,
-    project: document.getElementById('course-project').value,
-    present: document.getElementById('course-present').value,
-    total: document.getElementById('course-total').value,
-    progress: document.getElementById('course-progress').value,
-    status: document.getElementById('course-status').value
-  };
-
-  if (id) {
-    store.updateCourse(id, payload);
-    showToast('Curso actualizado');
-  } else {
-    store.addCourse(payload);
-    showToast('Curso agregado');
-  }
-  dom.modalCourse.close();
-});
-
-dom.formSpecial.addEventListener('submit', (e) => {
-  e.preventDefault();
-  store.addSpecial({
-    title: document.getElementById('special-title').value,
-    type: document.getElementById('special-type').value,
-    course: document.getElementById('special-course').value,
-    date: document.getElementById('special-date').value,
-    time: document.getElementById('special-time').value,
-    location: document.getElementById('special-location').value,
-    notes: document.getElementById('special-notes').value
-  });
-  dom.modalSpecial.close();
-  showToast('Fecha especial agendada');
-});
-
-/* Delegación de eventos en tarjetas */
+/* ------------------------------------------------------------------ */
+/* Delegación de eventos (tarjetas, grilla, panel)                    */
+/* ------------------------------------------------------------------ */
 document.addEventListener('click', (e) => {
-  const target = e.target.closest('button');
-  if (!target) return;
+  const t = e.target.closest('button');
+  if (!t) return;
+  const d = t.dataset;
 
-  if (target.dataset.cycleStatus) {
-    const next = store.cycleProjectStatus(target.dataset.cycleStatus);
-    if (next) showToast(`Estado: ${next.label}`);
-  } else if (target.dataset.setStatus) {
-    store.setProjectStatus(target.dataset.setStatus, target.dataset.statusVal);
-    showToast(`Estado: ${getStatusMeta(target.dataset.statusVal).label}`);
-  } else if (target.dataset.attInc) {
-    store.adjustAttendance(target.dataset.attInc, 1);
-  } else if (target.dataset.attDec) {
-    store.adjustAttendance(target.dataset.attDec, -1);
-  } else if (target.dataset.progInc) {
-    store.adjustProgress(target.dataset.progInc, 5);
-  } else if (target.dataset.progDec) {
-    store.adjustProgress(target.dataset.progDec, -5);
-  } else if (target.dataset.editCourse) {
-    openCourseModal(target.dataset.editCourse);
-  } else if (target.dataset.deleteCourse) {
-    store.deleteCourse(target.dataset.deleteCourse);
-    showToast('Curso eliminado');
-  } else if (target.dataset.removeKit) {
-    store.removeKit(target.dataset.removeKit, target.dataset.kitId);
-  } else if (target.dataset.deleteSpecial) {
-    store.deleteSpecial(target.dataset.deleteSpecial);
-    showToast('Fecha especial eliminada');
+  if (d.openCourse) openDrawer(d.openCourse);
+  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
+  else if (d.selectDay) {
+    ui.activeDay = d.selectDay;
+    render();
+  } else if (d.gotoSpecials !== undefined) setView('fechas');
+  else if (d.closeDrawer !== undefined) closeDrawer();
+  else if (d.attInc) store.adjustAttendance(d.attInc, 1);
+  else if (d.attDec) store.adjustAttendance(d.attDec, -1);
+  else if (d.progInc) store.adjustProgress(d.progInc, 5);
+  else if (d.progDec) store.adjustProgress(d.progDec, -5);
+  else if (d.setStatus) {
+    store.setProjectStatus(d.setStatus, d.statusVal);
+    toast(getStatusMeta(d.statusVal).label);
+  } else if (d.moveStatus) {
+    const course = store.getState().courses.find((c) => c.id === d.moveStatus);
+    if (!course) return;
+    const idx = PROJECT_STATUSES.findIndex((s) => s.id === course.status);
+    const next = PROJECT_STATUSES[idx + Number(d.dir)];
+    if (next) {
+      store.setProjectStatus(course.id, next.id);
+      toast(`${course.name}: ${next.label}`);
+    }
+  } else if (d.editCourse) {
+    closeDrawer();
+    openCourseModal({ courseId: d.editCourse });
+  } else if (d.deleteCourse) {
+    const course = store.getState().courses.find((c) => c.id === d.deleteCourse);
+    if (course && confirm(`¿Eliminar la clase "${course.name}"?`)) {
+      closeDrawer();
+      store.deleteCourse(course.id);
+      toast('Clase eliminada');
+    }
+  } else if (d.removeKit) store.removeKit(d.removeKit, d.kitId);
+  else if (d.deleteSpecial) {
+    if (confirm('¿Eliminar esta fecha especial?')) {
+      store.deleteSpecial(d.deleteSpecial);
+      toast('Fecha eliminada');
+    }
   }
 });
 
 document.addEventListener('change', (e) => {
-  const target = e.target;
-  if (target.dataset?.toggleKit) {
-    store.toggleKit(target.dataset.toggleKit, target.dataset.kitId);
-  }
+  const d = e.target.dataset;
+  if (d?.toggleKit) store.toggleKit(d.toggleKit, d.kitId);
 });
 
 document.addEventListener('submit', (e) => {
   const form = e.target;
-  if (form.dataset?.addKitForm) {
-    e.preventDefault();
-    const input = form.querySelector('input');
-    store.addKit(form.dataset.addKitForm, input.value);
-    input.value = '';
-    showToast('Material agregado al checklist');
-  }
+  if (!form.dataset?.addKitForm) return;
+  e.preventDefault();
+  const input = form.querySelector('input');
+  store.addKit(form.dataset.addKitForm, input.value);
+  toast('Material agregado');
+  // Mantener el foco para cargar varios materiales seguidos
+  requestAnimationFrame(() => {
+    document.querySelector(`[data-add-kit-form="${form.dataset.addKitForm}"] input`)?.focus();
+  });
 });
 
+/* ------------------------------------------------------------------ */
+/* Inicio                                                             */
+/* ------------------------------------------------------------------ */
 initTheme();
-renderApp(store.getState());
+setView(ui.view);
+render();
+
+// Mueve la línea de "ahora" y la próxima clase cada minuto
+setInterval(() => render(), 60_000);

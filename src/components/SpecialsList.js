@@ -1,39 +1,58 @@
 /**
- * Componente: Lista de fechas especiales (muestras, entregas, evaluaciones).
+ * Componente: Línea de tiempo de fechas especiales con cuenta regresiva.
  * @module components/SpecialsList
  */
 
-import { escapeHtml, formatDateUy } from '../utils/dom.js';
+import { escapeHtml } from '../utils/dom.js';
+import { daysUntil, formatShortDate } from '../utils/time.js';
 
-export function renderSpecialsList(container, state) {
-  container.innerHTML = '';
+const TYPE_EMOJI = {
+  'Muestra anual': '🎪',
+  'Entrega final': '📦',
+  Evaluación: '📝',
+  Otro: '⭐'
+};
 
-  const sorted = [...state.specials].sort((a, b) => a.date.localeCompare(b.date));
+function countdownLabel(n) {
+  if (n === 0) return 'Hoy';
+  if (n === 1) return 'Mañana';
+  if (n > 1) return `En ${n} días`;
+  if (n === -1) return 'Ayer';
+  return `Hace ${Math.abs(n)} días`;
+}
+
+export function renderSpecialsList(container, state, { now = new Date() } = {}) {
+  const sorted = [...state.specials].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
   if (sorted.length === 0) {
-    container.innerHTML =
-      '<div class="empty-state">No hay fechas especiales agendadas todavía.</div>';
+    container.innerHTML = '<div class="empty-block">No hay fechas especiales agendadas.</div>';
     return;
   }
 
-  for (const sp of sorted) {
-    const card = document.createElement('article');
-    card.className = 'panel-card';
-    card.innerHTML = `
-      <div class="card-header-row">
-        <div>
-          <div class="special-date">⭐ ${formatDateUy(sp.date)} · ${escapeHtml(sp.time)}</div>
-          <h3 class="card-title" style="margin-top: 4px;">${escapeHtml(sp.title)}</h3>
-        </div>
-        <button type="button" class="btn-icon" data-delete-special="${sp.id}" title="Eliminar fecha" aria-label="Eliminar fecha especial">🗑️</button>
-      </div>
-      <div class="card-badges">
-        <span class="badge badge-programacion">${escapeHtml(sp.type)}</span>
-        ${sp.course ? `<span class="badge badge-kits-pending">👥 ${escapeHtml(sp.course)}</span>` : ''}
-        ${sp.location ? `<span class="badge badge-kits-pending">📍 ${escapeHtml(sp.location)}</span>` : ''}
-      </div>
-      ${sp.notes ? `<p class="special-notes">${escapeHtml(sp.notes)}</p>` : ''}
-    `;
-    container.appendChild(card);
-  }
+  container.innerHTML = `
+    <ol class="timeline">
+      ${sorted
+        .map((sp) => {
+          const n = daysUntil(sp.date, now);
+          const [, , d] = sp.date.split('-');
+          return `
+          <li class="timeline-item ${n < 0 ? 'is-past' : ''} ${n >= 0 && n <= 7 ? 'is-soon' : ''}">
+            <div class="timeline-date">
+              <span class="timeline-day">${Number(d)}</span>
+              <span class="timeline-month">${formatShortDate(sp.date).split(' ')[1]}</span>
+            </div>
+            <div class="timeline-body">
+              <div class="timeline-top">
+                <h3 class="card-title">${TYPE_EMOJI[sp.type] || '⭐'} ${escapeHtml(sp.title)}</h3>
+                <span class="count-pill ${n >= 0 && n <= 7 ? 'is-warn' : ''}">${countdownLabel(n)}</span>
+              </div>
+              <p class="card-sub">${formatShortDate(sp.date)} · ${escapeHtml(sp.time)}${sp.location ? ` · ${escapeHtml(sp.location)}` : ''}${sp.course ? ` · ${escapeHtml(sp.course)}` : ''}</p>
+              ${sp.notes ? `<p class="timeline-notes">${escapeHtml(sp.notes)}</p>` : ''}
+            </div>
+            <button type="button" class="icon-btn" data-delete-special="${sp.id}" aria-label="Eliminar ${escapeHtml(sp.title)}">🗑️</button>
+          </li>`;
+        })
+        .join('')}
+    </ol>
+  `;
 }

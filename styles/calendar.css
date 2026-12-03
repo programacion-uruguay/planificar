@@ -1,0 +1,367 @@
+/* ==========================================================================
+   Calendario semanal por horas
+   ========================================================================== */
+.calendar-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+.cal-row {
+  display: grid;
+  grid-template-columns: var(--gutter-w) repeat(5, minmax(0, 1fr));
+}
+
+/* ---------- Encabezado de días ---------- */
+.cal-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.cal-dayhead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--s-2) 0 var(--s-3);
+  border-left: 1px solid var(--line);
+}
+
+.cal-dow {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+
+.cal-dnum {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-full);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-dayhead.is-today .cal-dow {
+  color: var(--accent);
+}
+
+.cal-dayhead.is-today .cal-dnum {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* ---------- Fila de fechas especiales ---------- */
+.cal-allday {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.cal-gutter-label {
+  font-size: 0.6875rem;
+  color: var(--fg-subtle);
+  padding: 6px 6px 0 0;
+  text-align: right;
+}
+
+.cal-allday-cell {
+  border-left: 1px solid var(--line);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 30px;
+}
+
+.cal-chip {
+  border: 0;
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Cuerpo ---------- */
+.cal-body {
+  position: relative;
+}
+
+.cal-gutter {
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-hour-label {
+  height: var(--hour-h);
+  position: relative;
+}
+
+.cal-hour-label span {
+  position: absolute;
+  top: -7px;
+  right: 8px;
+  font-size: 0.6875rem;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-hour-label:first-child span {
+  top: 4px;
+}
+
+.cal-col {
+  position: relative;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-col.is-today {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+
+.cal-slot {
+  height: var(--hour-h);
+  flex-shrink: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  padding: 0;
+  position: relative;
+  transition: background var(--t-fast) var(--ease);
+}
+
+.cal-slot:first-child {
+  border-top-color: transparent;
+}
+
+.cal-slot::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed var(--line);
+  opacity: 0.6;
+}
+
+.cal-slot:hover {
+  background: var(--surface-2);
+}
+
+.cal-slot:hover::before {
+  content: '＋';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg-subtle);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Eventos ---------- */
+.cal-event {
+  position: absolute;
+  z-index: 1;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-fg) 10%, transparent);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.cal-event:hover {
+  z-index: 2;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px color-mix(in srgb, var(--tone-fg) 18%, transparent);
+}
+
+.ev-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ev-meta {
+  font-size: var(--text-xs);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-foot {
+  margin-top: auto;
+  display: flex;
+  gap: var(--s-2);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cal-event.is-compact {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 2px 8px;
+}
+
+.cal-event.is-compact .ev-foot {
+  display: none;
+}
+
+/* ---------- Línea de ahora ---------- */
+.cal-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 2px;
+  background: var(--now);
+  pointer-events: none;
+}
+
+.cal-now::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--now);
+}
+
+/* ---------- Tonos ---------- */
+.tone-0 { --tone-bg: var(--tone-0-bg); --tone-fg: var(--tone-0-fg); --tone-dot: var(--tone-0-dot); }
+.tone-1 { --tone-bg: var(--tone-1-bg); --tone-fg: var(--tone-1-fg); --tone-dot: var(--tone-1-dot); }
+.tone-2 { --tone-bg: var(--tone-2-bg); --tone-fg: var(--tone-2-fg); --tone-dot: var(--tone-2-dot); }
+.tone-3 { --tone-bg: var(--tone-3-bg); --tone-fg: var(--tone-3-fg); --tone-dot: var(--tone-3-dot); }
+.tone-4 { --tone-bg: var(--tone-4-bg); --tone-fg: var(--tone-4-fg); --tone-dot: var(--tone-4-dot); }
+.tone-5 { --tone-bg: var(--tone-5-bg); --tone-fg: var(--tone-5-fg); --tone-dot: var(--tone-5-dot); }
+.tone-6 { --tone-bg: var(--tone-6-bg); --tone-fg: var(--tone-6-fg); --tone-dot: var(--tone-6-dot); }
+.tone-7 { --tone-bg: var(--tone-7-bg); --tone-fg: var(--tone-7-fg); --tone-dot: var(--tone-7-dot); }
+
+.tone-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone-dot);
+  flex-shrink: 0;
+}
+
+/* ---------- Selector de día (móvil) ---------- */
+.day-switcher {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .day-switcher {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--s-1);
+    margin-bottom: var(--s-3);
+  }
+
+  .day-pill {
+    border: 0;
+    background: transparent;
+    border-radius: var(--r-md);
+    padding: 6px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--fg-muted);
+  }
+
+  .day-pill .cal-dow {
+    font-size: 0.6875rem;
+  }
+
+  .day-pill strong {
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .day-pill .day-pill-dots {
+    display: flex;
+    gap: 2px;
+    height: 5px;
+  }
+
+  .day-pill .day-pill-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--tone-dot);
+  }
+
+  .day-pill.is-today strong {
+    color: var(--accent);
+  }
+
+  .day-pill.is-active {
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+  }
+
+  .day-pill.is-active.is-today strong {
+    color: var(--accent);
+  }
+
+  .cal-row {
+    grid-template-columns: var(--gutter-w) minmax(0, 1fr);
+  }
+
+  .cal-head {
+    display: none;
+  }
+
+  .cal-col:not(.is-active),
+  .cal-allday-cell:not(.is-active) {
+    display: none;
+  }
+
+  .cal-col.is-today {
+    background: transparent;
+  }
+
+  .ev-title {
+    font-size: var(--text-md);
+  }
+
+  .ev-meta {
+    font-size: var(--text-sm);
+  }
+}
