@@ -1525,3 +1525,67 @@ body.sidebar-collapsed .teacher-selector-wrap {
   font-weight: 600;
   color: var(--danger);
 }
+
+/* ---------- Chips de selección rápida en Asignar clase (Admin) ---------- */
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.quick-chips:empty {
+  display: none;
+}
+
+.quick-schedule-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 6px 8px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.qchip {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--fg-muted);
+  border-radius: var(--r-full);
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: all var(--t-fast) var(--ease);
+}
+
+.qchip:hover {
+  color: var(--fg);
+  border-color: var(--fg-subtle);
+}
+
+.qchip.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.qchip[class*='tone-']:not(.is-selected) {
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  border-color: transparent;
+  opacity: 0.85;
+}
+
+.qchip[class*='tone-']:hover {
+  opacity: 1;
+}
+
+.qchip[class*='tone-'].is-selected {
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  border-color: var(--tone-dot);
+  box-shadow: 0 0 0 1px var(--tone-dot);
+  opacity: 1;
+}

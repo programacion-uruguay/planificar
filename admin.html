@@ -262,27 +262,30 @@
       </header>
       <input type="hidden" id="course-id" />
       <div class="form-grid">
-        <label class="field">
+        <label class="field span-2">
           <span>Grupo / curso</span>
-          <input id="course-name" type="text" list="student-group-options" required placeholder="Ej: 2do A" autocomplete="off" />
+          <input id="course-name" type="text" list="student-group-options" required placeholder="Ej: 2do A (o elige abajo)" autocomplete="off" />
+          <div id="quick-group-chips" class="quick-chips" aria-label="Grupos cargados"></div>
         </label>
         <label class="field">
           <span>Equipo / Subgrupo (opcional)</span>
           <input id="course-subgroup" type="text" list="subgroup-options" placeholder="Ej: Equipo 1" autocomplete="off" />
           <datalist id="subgroup-options"></datalist>
+          <div id="quick-subgroup-chips" class="quick-chips" aria-label="Equipos rápidos"></div>
+        </label>
+        <label class="field">
+          <span>Aula / laboratorio</span>
+          <input id="course-room" type="text" list="room-options" placeholder="Ej: Lab. Robótica" autocomplete="off" />
+          <datalist id="room-options"></datalist>
         </label>
         <label class="field">
           <span>Docente asignado</span>
-          <input id="course-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura" autocomplete="off" />
+          <input id="course-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura (o elige abajo)" autocomplete="off" />
+          <div id="quick-teacher-chips" class="quick-chips" aria-label="Docentes cargados"></div>
         </label>
         <label class="field">
           <span>Suplente (opcional)</span>
           <input id="course-substitute-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Diego" autocomplete="off" />
-        </label>
-        <label class="field span-2">
-          <span>Aula / laboratorio</span>
-          <input id="course-room" type="text" list="room-options" placeholder="Ej: Lab. Robótica" autocomplete="off" />
-          <datalist id="room-options"></datalist>
         </label>
         <label class="field">
           <span>Comienzo de clases</span>
@@ -298,6 +301,10 @@
         <div class="schedule-editor-head">
           <span>Días y horarios en la semana</span>
           <button id="btn-add-schedule-row" type="button" class="btn btn-secondary btn-sm">＋ Agregar día/horario</button>
+        </div>
+        <div id="quick-schedule-presets" class="quick-schedule-presets">
+          <div id="quick-day-chips" class="quick-chips" aria-label="Días rápidos"></div>
+          <div id="quick-time-chips" class="quick-chips" aria-label="Franjas horarias rápidas"></div>
         </div>
         <div id="course-schedules-list" class="schedule-rows"></div>
       </div>

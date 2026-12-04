@@ -703,6 +703,91 @@ $('btn-add-schedule-row')?.addEventListener('click', () => {
   list.appendChild(createScheduleRowElement({ day: ui.activeDay, start: '08:00', end: '09:00' }, true));
 });
 
+const QUICK_TIME_SLOTS = [
+  { start: '08:00', end: '10:00' },
+  { start: '10:15', end: '11:45' },
+  { start: '12:00', end: '13:00' },
+  { start: '13:00', end: '15:00' },
+  { start: '15:00', end: '16:30' }
+];
+
+function renderCourseQuickChips() {
+  const groupWrap = $('quick-group-chips');
+  const subgroupWrap = $('quick-subgroup-chips');
+  const teacherWrap = $('quick-teacher-chips');
+  const dayWrap = $('quick-day-chips');
+  const timeWrap = $('quick-time-chips');
+  const presetsWrap = $('quick-schedule-presets');
+  if (!groupWrap) return;
+
+  const state = store.getState();
+  const groups = [
+    ...new Set([
+      ...(state.courses || []).map((c) => c.name),
+      ...(state.students || []).map((st) => st.course).filter(Boolean),
+      ...(state.plans || []).map((p) => p.course).filter(Boolean)
+    ])
+  ];
+  const currentGroup = $('course-name')?.value.trim() || '';
+  groupWrap.innerHTML = groups
+    .map(
+      (g) =>
+        `<button type="button" class="qchip tone-${toneForName(g)} ${currentGroup === g ? 'is-selected' : ''}" data-pick-group="${escapeHtml(g)}">${escapeHtml(g)}</button>`
+    )
+    .join('');
+
+  if (subgroupWrap) {
+    const currentSub = $('course-subgroup')?.value.trim() || '';
+    const subs = ['', 'Equipo 1', 'Equipo 2'];
+    subgroupWrap.innerHTML = subs
+      .map(
+        (s) =>
+          `<button type="button" class="qchip ${currentSub === s ? 'is-selected' : ''}" data-pick-subgroup="${escapeHtml(s)}">${escapeHtml(s || 'General')}</button>`
+      )
+      .join('');
+  }
+
+  if (teacherWrap) {
+    const currentTeacher = $('course-teacher')?.value.trim() || '';
+    const teachers = [
+      ...new Set([
+        ...(state.teachers || []),
+        ...(state.users || []).filter((u) => u.role === 'docente').map((u) => u.name).filter(Boolean),
+        ...(state.courses || []).map((c) => c.teacher).filter(Boolean)
+      ])
+    ];
+    teacherWrap.innerHTML = teachers
+      .map(
+        (t) =>
+          `<button type="button" class="qchip ${currentTeacher === t ? 'is-selected' : ''}" data-pick-teacher="${escapeHtml(t)}">👩‍🏫 ${escapeHtml(t)}</button>`
+      )
+      .join('');
+  }
+
+  const isEditing = Boolean($('course-id')?.value);
+  if (presetsWrap) presetsWrap.hidden = isEditing;
+
+  if (dayWrap && !isEditing) {
+    const activeDays = new Set(
+      [...document.querySelectorAll('#course-schedules-list .schedule-day-input')].map((s) => s.value)
+    );
+    dayWrap.innerHTML = DAYS.map(
+      (d) =>
+        `<button type="button" class="qchip ${activeDays.has(d) ? 'is-selected' : ''}" data-toggle-quick-day="${d}">${DAY_SHORT[d]}</button>`
+    ).join('');
+  }
+
+  if (timeWrap && !isEditing) {
+    const firstRow = document.querySelector('#course-schedules-list .schedule-row');
+    const curStart = firstRow?.querySelector('.schedule-start-input')?.value || '';
+    const curEnd = firstRow?.querySelector('.schedule-end-input')?.value || '';
+    timeWrap.innerHTML = QUICK_TIME_SLOTS.map(
+      (slot) =>
+        `<button type="button" class="qchip ${curStart === slot.start && curEnd === slot.end ? 'is-selected' : ''}" data-pick-time-start="${slot.start}" data-pick-time-end="${slot.end}">${slot.start}–${slot.end}</button>`
+    ).join('');
+  }
+}
+
 function openCourseModal({
   courseId = null,
   day = null,
@@ -755,6 +840,7 @@ function openCourseModal({
       createScheduleRowElement({ day: day || ui.activeDay, start: startVal, end: endVal }, true)
     );
   }
+  renderCourseQuickChips();
   el.modalCourse.showModal();
   if (group) {
     $('course-subgroup')?.focus();
@@ -1371,6 +1457,48 @@ document.addEventListener('click', (e) => {
   if (d.calMode) {
     ui.calendarMode = d.calMode;
     render();
+  } else if (d.pickGroup !== undefined) {
+    $('course-name').value = d.pickGroup;
+    const existing = store.getState().courses.find((c) => c.name === d.pickGroup);
+    if (existing) {
+      if ($('course-room') && existing.room && !$('course-room').value.trim()) {
+        $('course-room').value = existing.room;
+      }
+      if ($('course-teacher') && existing.teacher && !$('course-teacher').value.trim()) {
+        $('course-teacher').value = existing.teacher;
+      }
+    }
+    renderCourseQuickChips();
+  } else if (d.pickSubgroup !== undefined) {
+    if ($('course-subgroup')) $('course-subgroup').value = d.pickSubgroup;
+    renderCourseQuickChips();
+  } else if (d.pickTeacher !== undefined) {
+    if ($('course-teacher')) $('course-teacher').value = d.pickTeacher;
+    renderCourseQuickChips();
+  } else if (d.toggleQuickDay) {
+    const list = $('course-schedules-list');
+    if (list) {
+      const rows = [...list.querySelectorAll('.schedule-row')];
+      const existingRow = rows.find((r) => r.querySelector('.schedule-day-input')?.value === d.toggleQuickDay);
+      if (existingRow) {
+        if (rows.length > 1) existingRow.remove();
+      } else {
+        const refRow = rows[rows.length - 1];
+        const start = refRow?.querySelector('.schedule-start-input')?.value || '08:00';
+        const end = refRow?.querySelector('.schedule-end-input')?.value || '09:00';
+        list.appendChild(createScheduleRowElement({ day: d.toggleQuickDay, start, end }, true));
+      }
+      renderCourseQuickChips();
+    }
+  } else if (d.pickTimeStart) {
+    const rows = [...document.querySelectorAll('#course-schedules-list .schedule-row')];
+    rows.forEach((r) => {
+      const sIn = r.querySelector('.schedule-start-input');
+      const eIn = r.querySelector('.schedule-end-input');
+      if (sIn) sIn.value = d.pickTimeStart;
+      if (eIn) eIn.value = d.pickTimeEnd;
+    });
+    renderCourseQuickChips();
   } else if (d.openCluster) {
     openClusterModal(d.openCluster, d.courseDate || '');
   } else if (d.openCourse) {
