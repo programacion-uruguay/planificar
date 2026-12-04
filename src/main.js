@@ -562,7 +562,10 @@ el.formCourse.addEventListener('submit', (e) => {
   const payload = {
     name: $('course-name').value,
     subgroup: $('course-subgroup')?.value || '',
-    teacher: $('course-teacher')?.value || '',
+    teacher:
+      ui.mode === 'docente'
+        ? ui.activeTeacher
+        : $('course-teacher')?.value || '',
     day: $('course-day').value,
     start: $('course-start').value,
     end: $('course-end').value,
@@ -838,6 +841,13 @@ function openStudentViewModal(studentId) {
       </div>
     </div>
     <div class="student-view-section">
+      <div class="teacher-notes-title">Equipo / Subgrupo</div>
+      <form class="teacher-note-form" data-set-student-subgroup="${st.id}">
+        <input type="text" value="${escapeHtml(st.subgroup || '')}" placeholder="Ej: Equipo 1, Equipo 2..." aria-label="Equipo de ${escapeHtml(st.name)}" />
+        <button type="submit" class="btn btn-secondary btn-sm">Guardar equipo</button>
+      </form>
+    </div>
+    <div class="student-view-section">
       <div class="teacher-notes-title">Historial</div>
       ${historyRows}
     </div>
@@ -1090,16 +1100,12 @@ document.addEventListener('click', (e) => {
 
   if (d.openCourse) openDrawer(d.openCourse);
   else if (d.viewStudent) openStudentViewModal(d.viewStudent);
+  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
   else if (d.selectDay) {
     ui.activeDay = d.selectDay;
     render();
   } else if (d.gotoSpecials !== undefined) setView('fechas');
   else if (d.closeDrawer !== undefined) closeDrawer();
-  else if (d.cyclePlan) {
-    const next = store.cyclePlanStatus(d.cyclePlan);
-    if (next) toast(`Planificación: ${next.emoji} ${next.label}`);
-  } else if (isDocente) return;
-  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
   else if (d.attInc) store.adjustAttendance(d.attInc, 1);
   else if (d.attDec) store.adjustAttendance(d.attDec, -1);
   else if (d.progInc) store.adjustProgress(d.progInc, 5);
@@ -1127,6 +1133,10 @@ document.addEventListener('click', (e) => {
       toast('Clase eliminada');
     }
   } else if (d.removeKit) store.removeKit(d.removeKit, d.kitId);
+  else if (d.cyclePlan) {
+    const next = store.cyclePlanStatus(d.cyclePlan);
+    if (next) toast(`Planificación: ${next.emoji} ${next.label}`);
+  } else if (isDocente) return;
   else if (d.deleteSpecial) {
     if (confirm('¿Eliminar esta fecha especial?')) {
       store.deleteSpecial(d.deleteSpecial);
@@ -1174,6 +1184,16 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('submit', (e) => {
   const form = e.target;
+  if (form.dataset?.setStudentSubgroup) {
+    e.preventDefault();
+    const input = form.querySelector('input');
+    store.updateStudent(form.dataset.setStudentSubgroup, { subgroup: input.value });
+    if (ui.openViewStudentId === form.dataset.setStudentSubgroup) {
+      openStudentViewModal(ui.openViewStudentId);
+    }
+    toast('Equipo actualizado');
+    return;
+  }
   if (form.dataset?.addTeacherNote) {
     e.preventDefault();
     const input = form.querySelector('input');
@@ -1187,7 +1207,6 @@ document.addEventListener('submit', (e) => {
     toast('Nota guardada');
     return;
   }
-  if (ui.mode === 'docente') return;
   if (form.dataset?.addKitForm) {
     e.preventDefault();
     const input = form.querySelector('input');
@@ -1196,7 +1215,9 @@ document.addEventListener('submit', (e) => {
     requestAnimationFrame(() => {
       document.querySelector(`[data-add-kit-form="${form.dataset.addKitForm}"] input`)?.focus();
     });
-  } else if (form.dataset?.addStudentForm) {
+    return;
+  }
+  if (ui.mode === 'docente') return; else if (form.dataset?.addStudentForm) {
     e.preventDefault();
     const input = form.querySelector('input');
     store.addStudent({

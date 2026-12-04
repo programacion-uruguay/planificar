@@ -105,7 +105,7 @@
 
         <div class="topbar-actions">
           <span id="app-mode-pill" class="app-mode-pill">🛡️ Administrativo</span>
-          <button id="btn-new-course" class="btn btn-primary admin-only" type="button">
+          <button id="btn-new-course" class="btn btn-primary" type="button">
             <span aria-hidden="true">＋</span><span class="hide-sm">Nueva clase</span>
           </button>
           <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Cambiar tema">🌙</button>
@@ -236,9 +236,17 @@
       </header>
       <input type="hidden" id="course-id" />
       <div class="form-grid">
-        <label class="field span-2">
+        <label class="field">
           <span>Grupo / curso</span>
           <input id="course-name" type="text" required placeholder="Ej: 2do A" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Equipo / Subgrupo (opcional)</span>
+          <input id="course-subgroup" type="text" placeholder="Ej: Equipo 1" autocomplete="off" />
+        </label>
+        <label class="field admin-only">
+          <span>Docente asignado</span>
+          <input id="course-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura" autocomplete="off" />
         </label>
         <label class="field">
           <span>Día</span>
