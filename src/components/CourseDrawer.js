@@ -23,8 +23,8 @@ export function renderCourseDrawer(container, course) {
       <div class="drawer-title-wrap">
         <span class="tone-dot tone-${toneForName(course.name)}" aria-hidden="true"></span>
         <div>
-          <h2 class="drawer-title">${escapeHtml(course.name)}</h2>
-          <p class="drawer-sub">${escapeHtml(course.day)} · ${course.start}–${course.end}${course.room ? ` · ${escapeHtml(course.room)}` : ''}</p>
+          <h2 class="drawer-title">${escapeHtml(course.name)}${course.subgroup ? ` · ${escapeHtml(course.subgroup)}` : ''}</h2>
+          <p class="drawer-sub">${escapeHtml(course.day)} · ${course.start}–${course.end}${course.room ? ` · ${escapeHtml(course.room)}` : ''}${course.teacher ? ` · 👩‍🏫 ${escapeHtml(course.teacher)}` : ''}</p>
         </div>
       </div>
       <button type="button" class="icon-btn" data-close-drawer aria-label="Cerrar">✕</button>

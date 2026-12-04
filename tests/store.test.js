@@ -35,6 +35,8 @@ test('store permite crear cursos, ajustar asistencia, cambiar estado y exportar/
 
   const created = store.addCourse({
     name: 'Micro:bit 6to',
+    subgroup: 'Equipo 1',
+    teacher: 'Prof. Laura',
     day: 'Lunes',
     start: '09:00',
     end: '10:30',
@@ -64,6 +66,8 @@ test('store permite crear cursos, ajustar asistencia, cambiar estado y exportar/
   store.importJson(backup);
   assert.equal(store.getState().courses.length, 1);
   assert.equal(store.getState().courses[0].name, 'Micro:bit 6to');
+  assert.equal(store.getState().courses[0].subgroup, 'Equipo 1');
+  assert.equal(store.getState().courses[0].teacher, 'Prof. Laura');
 });
 
 test('store soporta planificaciones, estudiantes y recursos educativos (schema v2)', () => {

@@ -275,7 +275,13 @@ function render(state = store.getState()) {
 
   renderSummaryBar(el.summary, state, { now });
   renderDaySwitcher(state, weekDays);
-  renderCalendarGrid(el.calendar, state, { weekDays, activeDay: ui.activeDay, now });
+  renderCalendarGrid(el.calendar, state, {
+    weekDays,
+    activeDay: ui.activeDay,
+    now,
+    mode: ui.mode,
+    activeTeacher: ui.activeTeacher
+  });
   renderProjectsBoard(el.projects, state);
   renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
   renderSpecialsList(el.specials, state, { now });
@@ -289,7 +295,8 @@ function render(state = store.getState()) {
   renderGroupsView(el.groups, state, {
     filterYear: el.filterStudentYear.value,
     filterGroup: el.filterStudentGroup.value,
-    mode: ui.mode
+    mode: ui.mode,
+    activeTeacher: ui.activeTeacher
   });
   renderResourcesView(el.resources, state, { category: el.filterResourceCat.value });
 
@@ -522,6 +529,8 @@ function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
     $('modal-course-title').textContent = 'Editar clase';
     $('course-id').value = c.id;
     $('course-name').value = c.name;
+    if ($('course-subgroup')) $('course-subgroup').value = c.subgroup || '';
+    if ($('course-teacher')) $('course-teacher').value = c.teacher || '';
     $('course-day').value = c.day;
     $('course-start').value = c.start;
     $('course-end').value = c.end;
@@ -552,6 +561,8 @@ el.formCourse.addEventListener('submit', (e) => {
   e.preventDefault();
   const payload = {
     name: $('course-name').value,
+    subgroup: $('course-subgroup')?.value || '',
+    teacher: $('course-teacher')?.value || '',
     day: $('course-day').value,
     start: $('course-start').value,
     end: $('course-end').value,
@@ -820,6 +831,7 @@ function openStudentViewModal(studentId) {
           ${birthFormatted ? `<span class="meta-pill">🎂 ${escapeHtml(birthFormatted)}</span>` : ''}
           ${st.year ? `<span class="meta-pill">${escapeHtml(st.year)}</span>` : ''}
           ${st.course ? `<span class="meta-pill meta-pill-group">${escapeHtml(st.course)}</span>` : ''}
+          ${st.subgroup ? `<span class="meta-pill meta-pill-group">${escapeHtml(st.subgroup)}</span>` : ''}
           ${st.grade ? `<span class="meta-pill">${escapeHtml(st.grade)}</span>` : ''}
         </div>
         ${st.notes ? `<p class="student-view-notes">${escapeHtml(st.notes)}</p>` : ''}
@@ -854,6 +866,7 @@ function openStudentModal({ studentId = null, defaultCourse = '', defaultYear = 
     $('student-birthdate').value = st.birthDate || '';
     $('student-year').value = st.year || thisYear;
     $('student-course').value = st.course || '';
+    if ($('student-subgroup')) $('student-subgroup').value = st.subgroup || '';
     $('student-grade').value = st.grade || '';
     $('student-notes').value = st.notes || '';
     updateStudentPhotoPreview(st.photo || '');
@@ -918,6 +931,7 @@ el.formStudent.addEventListener('submit', (e) => {
     birthDate: $('student-birthdate').value,
     year: $('student-year').value,
     course,
+    subgroup: $('student-subgroup')?.value || '',
     grade: $('student-grade').value,
     notes: $('student-notes').value,
     photo: studentPhotoDraft,

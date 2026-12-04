@@ -1006,6 +1006,31 @@ body.sidebar-collapsed .teacher-selector-wrap {
   padding-right: 4px;
 }
 
+/* ---------- Subgrupos / Equipos dentro de un grupo ---------- */
+.subgroup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subgroup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px dashed var(--line);
+}
+
+.subgroup-count {
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
 /* ---------- Notas del docente dentro de la ficha ---------- */
 .teacher-notes-box {
   border-top: 1px dashed var(--line-strong);

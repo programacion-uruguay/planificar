@@ -1,8 +1,9 @@
 /**
- * Componente: Grupos y tarjetas compactas de estudiantes (foto, nombre y fecha de nacimiento; clic abre la ficha).
+ * Componente: Grupos y tarjetas compactas de estudiantes (horarios repetidos, subgrupos/equipos y clic para abrir ficha).
  * @module components/GroupsView
  */
 
+import { DAY_SHORT } from '../config/constants.js';
 import { escapeHtml } from '../utils/dom.js';
 import { toneForName } from '../utils/color.js';
 
@@ -30,14 +31,87 @@ function renderAvatar(student, group) {
   return `<span class="student-avatar-fallback tone-${toneForName(group)}">${escapeHtml(getInitials(student.name))}</span>`;
 }
 
+function renderStudentMiniCard(st, group, isDocente) {
+  const bday = formatBirthDate(st.birthDate);
+  const actionAttr = isDocente ? `data-view-student="${st.id}"` : `data-edit-student="${st.id}"`;
+  return `
+    <li class="student-mini-card">
+      <button type="button" class="student-mini-trigger" ${actionAttr} aria-label="Ver ficha de ${escapeHtml(st.name)}">
+        ${renderAvatar(st, group)}
+        <div class="student-mini-info">
+          <strong class="student-mini-name">${escapeHtml(st.name)}</strong>
+          <span class="student-mini-bday">${bday ? `🎂 ${escapeHtml(bday)}` : 'Sin fecha de nac.'}</span>
+        </div>
+        <span class="student-mini-chevron" aria-hidden="true">›</span>
+      </button>
+      ${
+        !isDocente
+          ? `<button type="button" class="icon-btn sm" data-delete-student="${st.id}" aria-label="Quitar ${escapeHtml(st.name)}">✕</button>`
+          : ''
+      }
+    </li>`;
+}
+
+function renderStudentsGroupedBySubgroup(students, group, isDocente) {
+  if (students.length === 0) {
+    return '<ul class="student-list"><li class="empty-line">Sin estudiantes cargados para este filtro.</li></ul>';
+  }
+
+  const subgroups = [...new Set(students.map((st) => st.subgroup || '').filter(Boolean))];
+  if (subgroups.length === 0) {
+    return `<ul class="student-list">${students.map((st) => renderStudentMiniCard(st, group, isDocente)).join('')}</ul>`;
+  }
+
+  const order = [...subgroups, ''];
+  return order
+    .map((sub) => {
+      const subset = students.filter((st) => (st.subgroup || '') === sub);
+      if (subset.length === 0) return '';
+      const label = sub || 'General';
+      return `
+        <div class="subgroup-section">
+          <div class="subgroup-head">
+            <span>${escapeHtml(label)}</span>
+            <span class="subgroup-count">${subset.length}</span>
+          </div>
+          <ul class="student-list">
+            ${subset.map((st) => renderStudentMiniCard(st, group, isDocente)).join('')}
+          </ul>
+        </div>`;
+    })
+    .filter(Boolean)
+    .join('');
+}
+
+function formatGroupSchedules(courses) {
+  if (!courses || courses.length === 0) return 'Grupo registrado';
+  return courses
+    .map((c) => {
+      const shortDay = DAY_SHORT[c.day] || c.day;
+      const sub = c.subgroup ? ` (${c.subgroup})` : '';
+      return `${shortDay} ${c.start}–${c.end}${sub}`;
+    })
+    .join(' · ');
+}
+
 export function renderGroupsView(container, state, options = {}) {
-  const { filterYear = '', filterGroup = '', mode = 'admin' } = options;
+  const { filterYear = '', filterGroup = '', mode = 'admin', activeTeacher = '' } = options;
   const isDocente = mode === 'docente';
+
+  const courses = state.courses || [];
+  const hasAssignedCourses =
+    isDocente && activeTeacher && courses.some((c) => c.teacher === activeTeacher);
+
+  const visibleCourses = courses.filter((c) => {
+    if (!isDocente || !activeTeacher) return true;
+    if (hasAssignedCourses) return c.teacher === activeTeacher || !c.teacher;
+    return true;
+  });
 
   const allGroups = [
     ...new Set([
-      ...(state.courses || []).map((c) => c.name),
-      ...(state.students || []).map((st) => st.course).filter(Boolean)
+      ...visibleCourses.map((c) => c.name),
+      ...(isDocente && hasAssignedCourses ? [] : (state.students || []).map((st) => st.course).filter(Boolean))
     ])
   ];
 
@@ -45,14 +119,14 @@ export function renderGroupsView(container, state, options = {}) {
 
   if (groupNames.length === 0) {
     container.innerHTML = isDocente
-      ? '<div class="empty-block">No hay grupos o fichas cargadas todavía.</div>'
+      ? '<div class="empty-block">No tienes grupos asignados todavía.</div>'
       : '<div class="empty-block">Crea una clase en la Semana o una ficha con "+ Nueva ficha" para empezar a gestionar tus grupos y estudiantes.</div>';
     return;
   }
 
   const cardsHtml = groupNames
     .map((group) => {
-      const course = (state.courses || []).find((c) => c.name === group);
+      const groupCourses = visibleCourses.filter((c) => c.name === group);
       const students = (state.students || []).filter((st) => {
         if (st.course !== group) return false;
         if (filterYear && st.year !== filterYear) return false;
@@ -68,11 +142,7 @@ export function renderGroupsView(container, state, options = {}) {
         <header class="card-head">
           <div>
             <h3 class="card-title"><span class="tone-dot tone-${toneForName(group)}"></span>${escapeHtml(group)}</h3>
-            <p class="card-sub">${
-              course
-                ? `${escapeHtml(course.day)} ${course.start}–${course.end} · Asistencia: ${course.present}/${course.total}`
-                : 'Grupo registrado'
-            }</p>
+            <p class="card-sub">${escapeHtml(formatGroupSchedules(groupCourses))}</p>
           </div>
           <div class="group-head-actions">
             <span class="count-pill">${students.length} est.</span>
@@ -84,38 +154,7 @@ export function renderGroupsView(container, state, options = {}) {
           </div>
         </header>
 
-        <ul class="student-list">
-          ${
-            students.length
-              ? students
-                  .map((st) => {
-                    const bday = formatBirthDate(st.birthDate);
-                    const actionAttr = isDocente
-                      ? `data-view-student="${st.id}"`
-                      : `data-edit-student="${st.id}"`;
-                    return `
-              <li class="student-mini-card">
-                <button type="button" class="student-mini-trigger" ${actionAttr} aria-label="Ver ficha de ${escapeHtml(st.name)}">
-                  ${renderAvatar(st, group)}
-                  <div class="student-mini-info">
-                    <strong class="student-mini-name">${escapeHtml(st.name)}</strong>
-                    <span class="student-mini-bday">${
-                      bday ? `🎂 ${escapeHtml(bday)}` : 'Sin fecha de nac.'
-                    }</span>
-                  </div>
-                  <span class="student-mini-chevron" aria-hidden="true">›</span>
-                </button>
-                ${
-                  !isDocente
-                    ? `<button type="button" class="icon-btn sm" data-delete-student="${st.id}" aria-label="Quitar ${escapeHtml(st.name)}">✕</button>`
-                    : ''
-                }
-              </li>`;
-                  })
-                  .join('')
-              : '<li class="empty-line">Sin estudiantes cargados para este filtro.</li>'
-          }
-        </ul>
+        ${renderStudentsGroupedBySubgroup(students, group, isDocente)}
 
         ${
           !isDocente

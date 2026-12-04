@@ -240,9 +240,17 @@
       </header>
       <input type="hidden" id="course-id" />
       <div class="form-grid">
-        <label class="field span-2">
+        <label class="field">
           <span>Grupo / curso</span>
           <input id="course-name" type="text" required placeholder="Ej: 2do A" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Equipo / Subgrupo (opcional)</span>
+          <input id="course-subgroup" type="text" placeholder="Ej: Equipo 1" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Docente asignado</span>
+          <input id="course-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura" autocomplete="off" />
         </label>
         <label class="field">
           <span>Día</span>
@@ -495,6 +503,10 @@
           <span>Grupo</span>
           <input id="student-course" type="text" list="student-group-options" required placeholder="Ej: 2do A" autocomplete="off" />
           <datalist id="student-group-options"></datalist>
+        </label>
+        <label class="field">
+          <span>Equipo / Subgrupo (opcional)</span>
+          <input id="student-subgroup" type="text" placeholder="Ej: Equipo 1" autocomplete="off" />
         </label>
         <label class="field">
           <span>Nota / Estado</span>

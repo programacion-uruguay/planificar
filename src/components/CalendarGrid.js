@@ -15,8 +15,16 @@ import { computeHourRange, layoutDayEvents, toIsoDate, toMinutes } from '../util
  * @param {object} state
  * @param {{weekDays: {day:string,date:Date,iso:string}[], activeDay: string, now?: Date}} options
  */
-export function renderCalendarGrid(container, state, { weekDays, activeDay, now = new Date() }) {
-  const { startHour, endHour } = computeHourRange(state.courses);
+export function renderCalendarGrid(
+  container,
+  state,
+  { weekDays, activeDay, now = new Date(), mode = 'admin', activeTeacher = '' }
+) {
+  const isDocente = mode === 'docente';
+  const visibleCourses = (state.courses || []).filter((c) =>
+    isDocente && activeTeacher ? !c.teacher || c.teacher === activeTeacher : true
+  );
+  const { startHour, endHour } = computeHourRange(visibleCourses);
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const todayIso = toIsoDate(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -73,7 +81,7 @@ export function renderCalendarGrid(container, state, { weekDays, activeDay, now 
         )
         .join('');
 
-      const events = layoutDayEvents(state.courses.filter((c) => c.day === wd.day))
+      const events = layoutDayEvents(visibleCourses.filter((c) => c.day === wd.day))
         .map((c) => {
           const startM = toMinutes(c.start);
           const endM = Math.max(toMinutes(c.end), startM + 15);
@@ -83,14 +91,15 @@ export function renderCalendarGrid(container, state, { weekDays, activeDay, now 
           const status = getStatusMeta(c.status);
           const kits = c.kits || [];
           const kitsPending = kits.filter((k) => !k.ready).length;
+          const titleLabel = c.subgroup ? `${c.name} · ${c.subgroup}` : c.name;
           return `
             <button type="button"
               class="cal-event tone-${toneForName(c.name)} ${compact}"
               data-open-course="${c.id}"
               style="top: calc(var(--hour-h) * ${top}); height: calc(var(--hour-h) * ${height} - 3px); left: calc(${(c.lane / c.lanes) * 100}% + 2px); width: calc(${100 / c.lanes}% - 6px);"
-              aria-label="${escapeHtml(c.name)}, ${c.start} a ${c.end}, ${escapeHtml(c.room)}">
-              <span class="ev-title">${escapeHtml(c.name)}</span>
-              <span class="ev-meta">${c.start}–${c.end}${c.room ? ` · ${escapeHtml(c.room)}` : ''}</span>
+              aria-label="${escapeHtml(titleLabel)}, ${c.start} a ${c.end}, ${escapeHtml(c.room)}">
+              <span class="ev-title">${escapeHtml(titleLabel)}</span>
+              <span class="ev-meta">${c.start}–${c.end}${c.room ? ` · ${escapeHtml(c.room)}` : ''}${c.teacher ? ` · 👩‍🏫 ${escapeHtml(c.teacher)}` : ''}</span>
               <span class="ev-foot">
                 <span title="${status.short}">${status.emoji}</span>
                 <span title="Asistencia">👥 ${c.present}/${c.total}</span>

@@ -53,6 +53,8 @@ export function migrateState(raw) {
     ? raw.courses.map((c) => ({
         id: String(c.id || `c_${Date.now()}`),
         name: String(c.name || 'Curso sin nombre'),
+        subgroup: String(c.subgroup || ''),
+        teacher: String(c.teacher || ''),
         day: String(c.day || 'Lunes'),
         start: String(c.start || '08:30'),
         end: String(c.end || '10:00'),
@@ -109,6 +111,7 @@ export function migrateState(raw) {
         birthDate: String(st.birthDate || ''),
         year: String(st.year || ''),
         course: String(st.course || ''),
+        subgroup: String(st.subgroup || ''),
         grade: String(st.grade || ''),
         notes: String(st.notes || ''),
         photo: typeof st.photo === 'string' ? st.photo : '',
@@ -201,9 +204,16 @@ export function createStore(storage = globalThis.localStorage) {
     },
 
     addCourse(payload) {
+      const teacher = String(payload.teacher || '').trim();
+      if (teacher) {
+        if (!Array.isArray(state.teachers)) state.teachers = [];
+        if (!state.teachers.includes(teacher)) state.teachers.push(teacher);
+      }
       const course = {
         id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name: payload.name.trim(),
+        subgroup: String(payload.subgroup || '').trim(),
+        teacher,
         day: payload.day,
         start: payload.start,
         end: payload.end,
@@ -223,8 +233,15 @@ export function createStore(storage = globalThis.localStorage) {
     updateCourse(courseId, payload) {
       const target = state.courses.find((c) => c.id === courseId);
       if (!target) return null;
+      const teacher = payload.teacher !== undefined ? String(payload.teacher).trim() : (target.teacher || '');
+      if (teacher) {
+        if (!Array.isArray(state.teachers)) state.teachers = [];
+        if (!state.teachers.includes(teacher)) state.teachers.push(teacher);
+      }
       Object.assign(target, {
         name: payload.name.trim(),
+        subgroup: payload.subgroup !== undefined ? String(payload.subgroup).trim() : (target.subgroup || ''),
+        teacher,
         day: payload.day,
         start: payload.start,
         end: payload.end,
@@ -434,6 +451,7 @@ export function createStore(storage = globalThis.localStorage) {
         birthDate: String(payload.birthDate || '').trim(),
         year: String(payload.year || '').trim(),
         course: (payload.course || '').trim(),
+        subgroup: String(payload.subgroup || '').trim(),
         grade: (payload.grade || '').trim(),
         notes: (payload.notes || '').trim(),
         photo: typeof payload.photo === 'string' ? payload.photo : '',
@@ -455,6 +473,7 @@ export function createStore(storage = globalThis.localStorage) {
       if (patch.birthDate !== undefined) st.birthDate = String(patch.birthDate).trim();
       if (patch.year !== undefined) st.year = String(patch.year).trim();
       if (patch.course !== undefined) st.course = String(patch.course).trim();
+      if (patch.subgroup !== undefined) st.subgroup = String(patch.subgroup).trim();
       if (patch.grade !== undefined) st.grade = String(patch.grade).trim();
       if (patch.notes !== undefined) st.notes = String(patch.notes).trim();
       if (patch.photo !== undefined) st.photo = typeof patch.photo === 'string' ? patch.photo : '';
