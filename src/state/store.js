@@ -16,6 +16,17 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function normalizeHistory(rawHistory) {
+  if (!Array.isArray(rawHistory)) return [];
+  return rawHistory
+    .map((entry, idx) => ({
+      id: String(entry?.id || `h_${Date.now()}_${idx}`),
+      date: String(entry?.date || '').trim(),
+      text: String(entry?.text || '').trim()
+    }))
+    .filter((entry) => entry.date || entry.text);
+}
+
 /**
  * Migra datos guardados de versiones anteriores al esquema actual.
  * @param {unknown} raw
@@ -80,9 +91,12 @@ export function migrateState(raw) {
     ? raw.students.map((st) => ({
         id: String(st.id || `st_${Date.now()}`),
         name: String(st.name || ''),
+        year: String(st.year || ''),
         course: String(st.course || ''),
         grade: String(st.grade || ''),
-        notes: String(st.notes || '')
+        notes: String(st.notes || ''),
+        photo: typeof st.photo === 'string' ? st.photo : '',
+        history: normalizeHistory(st.history)
       }))
     : [];
 
@@ -310,9 +324,12 @@ export function createStore(storage = globalThis.localStorage) {
       const item = {
         id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
+        year: String(payload.year || '').trim(),
         course: (payload.course || '').trim(),
         grade: (payload.grade || '').trim(),
-        notes: (payload.notes || '').trim()
+        notes: (payload.notes || '').trim(),
+        photo: typeof payload.photo === 'string' ? payload.photo : '',
+        history: normalizeHistory(payload.history)
       };
       state.students.push(item);
       notify();
@@ -322,8 +339,16 @@ export function createStore(storage = globalThis.localStorage) {
     updateStudent(studentId, patch) {
       const st = state.students.find((item) => item.id === studentId);
       if (!st) return null;
+      if (patch.name !== undefined) {
+        const nextName = String(patch.name).trim();
+        if (nextName) st.name = nextName;
+      }
+      if (patch.year !== undefined) st.year = String(patch.year).trim();
+      if (patch.course !== undefined) st.course = String(patch.course).trim();
       if (patch.grade !== undefined) st.grade = String(patch.grade).trim();
       if (patch.notes !== undefined) st.notes = String(patch.notes).trim();
+      if (patch.photo !== undefined) st.photo = typeof patch.photo === 'string' ? patch.photo : '';
+      if (patch.history !== undefined) st.history = normalizeHistory(patch.history);
       notify();
       return clone(st);
     },

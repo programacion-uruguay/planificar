@@ -65,6 +65,8 @@ const el = {
   resources: $('resources'),
   filterPending: $('filter-pending-kits'),
   filterPlanCourse: $('filter-plan-course'),
+  filterStudentYear: $('filter-student-year'),
+  filterStudentGroup: $('filter-student-group'),
   filterResourceCat: $('filter-resource-cat'),
   drawer: $('drawer'),
   drawerContent: $('drawer-content'),
@@ -77,6 +79,9 @@ const el = {
   formPlan: $('form-plan'),
   modalResource: $('modal-resource'),
   formResource: $('form-resource'),
+  modalStudent: $('modal-student'),
+  formStudent: $('form-student'),
+  studentError: $('student-error'),
   themeToggle: $('btn-theme-toggle'),
   importInput: $('input-import-json'),
   menu: document.querySelector('.menu'),
@@ -156,6 +161,42 @@ function syncPlanCourseFilter(state) {
   if (names.includes(current)) el.filterPlanCourse.value = current;
 }
 
+function syncStudentFilters(state) {
+  const currentYear = el.filterStudentYear.value;
+  const currentGroup = el.filterStudentGroup.value;
+  const thisYear = String(new Date().getFullYear());
+  const years = [
+    ...new Set([
+      '2024',
+      '2025',
+      '2026',
+      thisYear,
+      ...(state.students || []).map((st) => st.year).filter(Boolean)
+    ])
+  ].sort();
+
+  el.filterStudentYear.innerHTML =
+    '<option value="">Todos los años</option>' +
+    years.map((y) => `<option value="${y}">${y}</option>`).join('');
+  if (years.includes(currentYear)) el.filterStudentYear.value = currentYear;
+
+  const groups = [
+    ...new Set([
+      ...(state.courses || []).map((c) => c.name),
+      ...(state.students || []).map((st) => st.course).filter(Boolean)
+    ])
+  ];
+  el.filterStudentGroup.innerHTML =
+    '<option value="">Todos los grupos</option>' +
+    groups.map((g) => `<option value="${g.replaceAll('"', '&quot;')}">${g}</option>`).join('');
+  if (groups.includes(currentGroup)) el.filterStudentGroup.value = currentGroup;
+
+  const datalist = $('student-group-options');
+  if (datalist) {
+    datalist.innerHTML = groups.map((g) => `<option value="${g.replaceAll('"', '&quot;')}"></option>`).join('');
+  }
+}
+
 function renderDaySwitcher(state, weekDays) {
   const todayIso = toIsoDate(new Date());
   el.daySwitcher.innerHTML = weekDays
@@ -184,6 +225,7 @@ function render(state = store.getState()) {
   el.weekLabel.textContent = formatWeekLabel(weekDays);
   updateSidebarBadges(state);
   syncPlanCourseFilter(state);
+  syncStudentFilters(state);
 
   renderSummaryBar(el.summary, state, { now });
   renderDaySwitcher(state, weekDays);
@@ -192,7 +234,10 @@ function render(state = store.getState()) {
   renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
   renderSpecialsList(el.specials, state, { now });
   renderPlansView(el.plans, state, { filterCourse: el.filterPlanCourse.value });
-  renderGroupsView(el.groups, state);
+  renderGroupsView(el.groups, state, {
+    filterYear: el.filterStudentYear.value,
+    filterGroup: el.filterStudentGroup.value
+  });
   renderResourcesView(el.resources, state, { category: el.filterResourceCat.value });
 
   if (ui.openCourseId) {
@@ -447,6 +492,187 @@ el.formResource.addEventListener('submit', (e) => {
   toast('Recurso agregado');
 });
 
+/* ------------------------------------------------------------------ */
+/* Modal: ficha de estudiante (foto, año, grupo e historial)          */
+/* ------------------------------------------------------------------ */
+let studentPhotoDraft = '';
+
+function updateStudentPhotoPreview(dataUrl) {
+  studentPhotoDraft = dataUrl || '';
+  const preview = $('student-photo-preview');
+  const removeBtn = $('btn-remove-student-photo');
+  if (studentPhotoDraft) {
+    preview.innerHTML = `<img src="${studentPhotoDraft}" alt="Vista previa" />`;
+    removeBtn.hidden = false;
+  } else {
+    preview.textContent = '👤';
+    removeBtn.hidden = true;
+  }
+}
+
+function compressPhotoToDataUrl(file, maxSize = 240) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Archivo de imagen inválido'));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function createHistoryRowElement(entry = { date: '', text: '' }) {
+  const row = document.createElement('div');
+  row.className = 'history-editor-row';
+
+  const dateInput = document.createElement('input');
+  dateInput.type = 'text';
+  dateInput.className = 'history-date-input';
+  dateInput.placeholder = 'Fecha / Año';
+  dateInput.value = entry.date || '';
+
+  const textInput = document.createElement('textarea');
+  textInput.className = 'history-text-input';
+  textInput.rows = 3;
+  textInput.placeholder = 'Detalle, diagnóstico, reunión o sugerencias...';
+  textInput.value = entry.text || '';
+
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.className = 'icon-btn sm';
+  removeBtn.setAttribute('aria-label', 'Quitar registro');
+  removeBtn.textContent = '✕';
+  removeBtn.addEventListener('click', () => row.remove());
+
+  row.append(dateInput, textInput, removeBtn);
+  return row;
+}
+
+function renderHistoryEditor(entries = []) {
+  const list = $('student-history-list');
+  list.innerHTML = '';
+  const items = entries.length ? entries : [{ date: String(new Date().getFullYear()), text: '' }];
+  items.forEach((entry) => list.appendChild(createHistoryRowElement(entry)));
+}
+
+function collectHistoryFromEditor() {
+  const rows = [...document.querySelectorAll('#student-history-list .history-editor-row')];
+  return rows
+    .map((row, idx) => ({
+      id: `h_${Date.now()}_${idx}`,
+      date: row.querySelector('.history-date-input')?.value.trim() || '',
+      text: row.querySelector('.history-text-input')?.value.trim() || ''
+    }))
+    .filter((entry) => entry.date || entry.text);
+}
+
+function openStudentModal({ studentId = null, defaultCourse = '', defaultYear = '' } = {}) {
+  el.formStudent.reset();
+  el.studentError.hidden = true;
+  $('student-photo-input').value = '';
+
+  const thisYear = String(new Date().getFullYear());
+  if (studentId) {
+    const st = store.getState().students.find((item) => item.id === studentId);
+    if (!st) return;
+    $('modal-student-title').textContent = 'Editar ficha del estudiante';
+    $('student-id').value = st.id;
+    $('student-name').value = st.name;
+    $('student-year').value = st.year || thisYear;
+    $('student-course').value = st.course || '';
+    $('student-grade').value = st.grade || '';
+    $('student-notes').value = st.notes || '';
+    updateStudentPhotoPreview(st.photo || '');
+    renderHistoryEditor(st.history || []);
+  } else {
+    $('modal-student-title').textContent = 'Nueva ficha de estudiante';
+    $('student-id').value = '';
+    $('student-year').value = defaultYear || el.filterStudentYear.value || thisYear;
+    $('student-course').value = defaultCourse || el.filterStudentGroup.value || '';
+    updateStudentPhotoPreview('');
+    renderHistoryEditor([{ date: $('student-year').value, text: '' }]);
+  }
+
+  el.modalStudent.showModal();
+  $('student-name').focus();
+}
+
+$('btn-upload-student-photo').addEventListener('click', () => {
+  $('student-photo-input').click();
+});
+
+$('btn-remove-student-photo').addEventListener('click', () => {
+  $('student-photo-input').value = '';
+  updateStudentPhotoPreview('');
+});
+
+$('student-photo-input').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const dataUrl = await compressPhotoToDataUrl(file);
+    updateStudentPhotoPreview(dataUrl);
+  } catch {
+    toast('No se pudo cargar la foto');
+  }
+});
+
+$('btn-add-history-entry').addEventListener('click', () => {
+  const list = $('student-history-list');
+  const row = createHistoryRowElement({ date: $('student-year').value || '', text: '' });
+  list.appendChild(row);
+  row.querySelector('.history-date-input')?.focus();
+});
+
+el.formStudent.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('student-name').value.trim();
+  const course = $('student-course').value.trim();
+  if (!name) {
+    el.studentError.textContent = 'Ingresa el nombre del estudiante.';
+    el.studentError.hidden = false;
+    return;
+  }
+  if (!course) {
+    el.studentError.textContent = 'Elige o escribe un grupo.';
+    el.studentError.hidden = false;
+    return;
+  }
+
+  const payload = {
+    name,
+    year: $('student-year').value,
+    course,
+    grade: $('student-grade').value,
+    notes: $('student-notes').value,
+    photo: studentPhotoDraft,
+    history: collectHistoryFromEditor()
+  };
+
+  const existingId = $('student-id').value;
+  if (existingId) {
+    store.updateStudent(existingId, payload);
+    toast('Ficha actualizada');
+  } else {
+    store.addStudent(payload);
+    toast('Ficha creada');
+  }
+  el.modalStudent.close();
+});
+
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => $(btn.dataset.closeModal).close());
 });
@@ -490,6 +716,7 @@ el.themeToggle.addEventListener('click', () => {
 $('btn-new-course').addEventListener('click', () => openCourseModal());
 $('btn-new-special-inline').addEventListener('click', openSpecialModal);
 $('btn-new-plan').addEventListener('click', openPlanModal);
+$('btn-new-student').addEventListener('click', () => openStudentModal());
 $('btn-new-resource').addEventListener('click', openResourceModal);
 
 $('btn-new-special').addEventListener('click', () => {
@@ -544,6 +771,8 @@ $('btn-clear-all').addEventListener('click', () => {
 
 el.filterPending.addEventListener('change', () => render());
 el.filterPlanCourse.addEventListener('change', () => render());
+el.filterStudentYear.addEventListener('change', () => render());
+el.filterStudentGroup.addEventListener('change', () => render());
 el.filterResourceCat.addEventListener('change', () => render());
 
 /* ------------------------------------------------------------------ */
@@ -601,6 +830,10 @@ document.addEventListener('click', (e) => {
       store.deletePlan(d.deletePlan);
       toast('Planificación eliminada');
     }
+  } else if (d.editStudent) {
+    openStudentModal({ studentId: d.editStudent });
+  } else if (d.newStudentGroup) {
+    openStudentModal({ defaultCourse: d.newStudentGroup });
   } else if (d.deleteStudent) {
     store.deleteStudent(d.deleteStudent);
     toast('Estudiante quitado');
@@ -632,7 +865,11 @@ document.addEventListener('submit', (e) => {
   } else if (form.dataset?.addStudentForm) {
     e.preventDefault();
     const input = form.querySelector('input');
-    store.addStudent({ name: input.value, course: form.dataset.addStudentForm });
+    store.addStudent({
+      name: input.value,
+      course: form.dataset.addStudentForm,
+      year: el.filterStudentYear.value || String(new Date().getFullYear())
+    });
     toast('Estudiante agregado');
     requestAnimationFrame(() => {
       document.querySelector(`[data-add-student-form="${form.dataset.addStudentForm}"] input`)?.focus();

@@ -170,6 +170,17 @@
 
         <!-- VISTA 6: GRUPOS Y ESTUDIANTES -->
         <section id="view-grupos" class="view" role="tabpanel" hidden>
+          <div class="toolbar-row">
+            <div class="toolbar-filters">
+              <select id="filter-student-year" class="toolbar-select" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+              </select>
+              <select id="filter-student-group" class="toolbar-select" aria-label="Filtrar por grupo">
+                <option value="">Todos los grupos</option>
+              </select>
+            </div>
+            <button id="btn-new-student" class="btn btn-primary" type="button">＋ Nueva ficha</button>
+          </div>
           <div id="groups"></div>
         </section>
 
@@ -395,6 +406,72 @@
       <footer class="modal-foot">
         <button type="button" class="btn btn-ghost" data-close-modal="modal-resource">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ================= Modal: ficha de estudiante ================= -->
+  <dialog id="modal-student" class="modal modal-lg">
+    <form id="form-student" class="modal-form" method="dialog" novalidate>
+      <header class="modal-head">
+        <h2 id="modal-student-title">Ficha del estudiante</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-student" aria-label="Cerrar">✕</button>
+      </header>
+      <input type="hidden" id="student-id" />
+
+      <div class="student-photo-picker">
+        <div id="student-photo-preview" class="student-photo-preview" aria-hidden="true">👤</div>
+        <div class="student-photo-actions">
+          <span class="student-photo-label">Foto del alumno</span>
+          <div class="student-photo-btns">
+            <button id="btn-upload-student-photo" type="button" class="btn btn-secondary btn-sm">📷 Subir foto</button>
+            <button id="btn-remove-student-photo" type="button" class="btn btn-ghost btn-sm" hidden>Quitar</button>
+          </div>
+          <input id="student-photo-input" type="file" accept="image/*" hidden />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field span-2">
+          <span>Nombre completo</span>
+          <input id="student-name" type="text" required placeholder="Ej: Valentino Morena" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Año</span>
+          <select id="student-year" required>
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+            <option value="2027">2027</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Grupo</span>
+          <input id="student-course" type="text" list="student-group-options" required placeholder="Ej: 2do A" autocomplete="off" />
+          <datalist id="student-group-options"></datalist>
+        </label>
+        <label class="field">
+          <span>Nota / Estado</span>
+          <input id="student-grade" type="text" maxlength="16" placeholder="Ej: MB, TEA, En curso" />
+        </label>
+        <label class="field">
+          <span>Resumen breve</span>
+          <input id="student-notes" type="text" placeholder="Observación rápida visible en la lista…" />
+        </label>
+      </div>
+
+      <div class="history-editor">
+        <div class="history-editor-head">
+          <span>Historial (como el documento)</span>
+          <button id="btn-add-history-entry" type="button" class="btn btn-secondary btn-sm">＋ Agregar registro</button>
+        </div>
+        <div id="student-history-list" class="history-editor-list"></div>
+      </div>
+
+      <p id="student-error" class="form-error" role="alert" hidden></p>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-student">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar ficha</button>
       </footer>
     </form>
   </dialog>

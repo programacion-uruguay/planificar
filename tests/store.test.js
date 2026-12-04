@@ -80,9 +80,34 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
   store.cyclePlanStatus(plan.id);
   assert.equal(store.getState().plans[0].status, 'en_curso');
 
-  const st = store.addStudent({ name: 'Ana Gómez', course: 'Micro:bit 5to' });
-  store.updateStudent(st.id, { grade: 'MB', notes: 'Muy participativa' });
-  assert.equal(store.getState().students[0].grade, 'MB');
+  const st = store.addStudent({
+    name: 'Ana Gómez',
+    year: '2026',
+    course: 'Micro:bit 5to',
+    photo: 'data:image/jpeg;base64,abc',
+    history: [{ date: '2025', text: 'Inicio de seguimiento' }]
+  });
+  store.updateStudent(st.id, {
+    grade: 'MB',
+    notes: 'Muy participativa',
+    history: [
+      { date: '2025', text: 'Inicio de seguimiento' },
+      { date: '2026', text: 'Excelente avance' }
+    ]
+  });
+  const updated = store.getState().students[0];
+  assert.equal(updated.grade, 'MB');
+  assert.equal(updated.year, '2026');
+  assert.equal(updated.photo, 'data:image/jpeg;base64,abc');
+  assert.equal(updated.history.length, 2);
+  assert.equal(updated.history[1].date, '2026');
+
+  const migrated = migrateState({
+    students: [{ name: 'Sin historial', history: [{ date: '', text: '' }, { date: '2024', text: 'Nota' }] }]
+  });
+  assert.equal(migrated.students[0].history.length, 1);
+  assert.equal(migrated.students[0].photo, '');
+  assert.equal(migrated.students[0].year, '');
 
   const res = store.addResource({
     title: 'MakeCode',
