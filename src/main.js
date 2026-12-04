@@ -6,6 +6,7 @@
  */
 
 import {
+  APP_MODE_STORAGE_KEY,
   DAY_SHORT,
   PROJECT_STATUSES,
   SIDEBAR_STORAGE_KEY,
@@ -47,7 +48,8 @@ const ui = {
   view: 'semana',
   weekOffset: 0,
   activeDay: jsToDay[new Date().getDay()] || 'Lunes',
-  openCourseId: null
+  openCourseId: null,
+  mode: 'admin'
 };
 
 const el = {
@@ -83,6 +85,7 @@ const el = {
   formStudent: $('form-student'),
   studentError: $('student-error'),
   themeToggle: $('btn-theme-toggle'),
+  appModePill: $('app-mode-pill'),
   importInput: $('input-import-json'),
   menu: document.querySelector('.menu'),
   sidebarCollapse: $('btn-sidebar-collapse'),
@@ -236,7 +239,8 @@ function render(state = store.getState()) {
   renderPlansView(el.plans, state, { filterCourse: el.filterPlanCourse.value });
   renderGroupsView(el.groups, state, {
     filterYear: el.filterStudentYear.value,
-    filterGroup: el.filterStudentGroup.value
+    filterGroup: el.filterStudentGroup.value,
+    mode: ui.mode
   });
   renderResourcesView(el.resources, state, { category: el.filterResourceCat.value });
 
@@ -275,6 +279,48 @@ function initTheme() {
   }
   const prefersDark = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches;
   applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+}
+
+/* ------------------------------------------------------------------ */
+/* Modo de aplicación: Administrativo vs Docente                      */
+/* ------------------------------------------------------------------ */
+function applyAppMode(mode, { persist = true, silent = false } = {}) {
+  const next = mode === 'docente' ? 'docente' : 'admin';
+  ui.mode = next;
+  document.body.dataset.appMode = next;
+  document.querySelectorAll('[data-set-mode]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.setMode === next);
+  });
+  if (el.appModePill) {
+    el.appModePill.textContent = next === 'docente' ? '👩‍🏫 Docente' : '🛡️ Administrativo';
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(APP_MODE_STORAGE_KEY, next);
+    } catch {
+      /* modo privado */
+    }
+  }
+  if (!silent) {
+    render();
+    toast(next === 'docente' ? 'Modo Docente: ver y dejar notas' : 'Modo Administrativo: edición completa');
+  }
+}
+
+function initAppMode() {
+  const params = new URLSearchParams(globalThis.location?.search || '');
+  const fromUrl = params.get('modo');
+  if (fromUrl === 'docente' || fromUrl === 'admin') {
+    applyAppMode(fromUrl, { persist: true, silent: true });
+    return;
+  }
+  let saved = 'admin';
+  try {
+    saved = localStorage.getItem(APP_MODE_STORAGE_KEY) || 'admin';
+  } catch {
+    saved = 'admin';
+  }
+  applyAppMode(saved, { persist: false, silent: true });
 }
 
 /* ------------------------------------------------------------------ */
@@ -775,6 +821,10 @@ el.filterStudentYear.addEventListener('change', () => render());
 el.filterStudentGroup.addEventListener('change', () => render());
 el.filterResourceCat.addEventListener('change', () => render());
 
+document.querySelectorAll('[data-set-mode]').forEach((btn) => {
+  btn.addEventListener('click', () => applyAppMode(btn.dataset.setMode));
+});
+
 /* ------------------------------------------------------------------ */
 /* Delegación de eventos                                              */
 /* ------------------------------------------------------------------ */
@@ -782,14 +832,16 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   const d = t.dataset;
+  const isDocente = ui.mode === 'docente';
 
   if (d.openCourse) openDrawer(d.openCourse);
-  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
   else if (d.selectDay) {
     ui.activeDay = d.selectDay;
     render();
   } else if (d.gotoSpecials !== undefined) setView('fechas');
   else if (d.closeDrawer !== undefined) closeDrawer();
+  else if (isDocente) return;
+  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
   else if (d.attInc) store.adjustAttendance(d.attInc, 1);
   else if (d.attDec) store.adjustAttendance(d.attDec, -1);
   else if (d.progInc) store.adjustProgress(d.progInc, 5);
@@ -834,6 +886,9 @@ document.addEventListener('click', (e) => {
     openStudentModal({ studentId: d.editStudent });
   } else if (d.newStudentGroup) {
     openStudentModal({ defaultCourse: d.newStudentGroup });
+  } else if (d.deleteTeacherNote) {
+    store.deleteTeacherNote(d.deleteTeacherNote, d.noteId);
+    toast('Nota quitada');
   } else if (d.deleteStudent) {
     store.deleteStudent(d.deleteStudent);
     toast('Estudiante quitado');
@@ -854,6 +909,14 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('submit', (e) => {
   const form = e.target;
+  if (form.dataset?.addTeacherNote) {
+    e.preventDefault();
+    const input = form.querySelector('input');
+    store.addTeacherNote(form.dataset.addTeacherNote, { text: input.value });
+    toast('Nota guardada');
+    return;
+  }
+  if (ui.mode === 'docente') return;
   if (form.dataset?.addKitForm) {
     e.preventDefault();
     const input = form.querySelector('input');
@@ -881,6 +944,7 @@ document.addEventListener('submit', (e) => {
 /* Inicio                                                             */
 /* ------------------------------------------------------------------ */
 initTheme();
+initAppMode();
 initSidebar();
 setView(ui.view);
 render();

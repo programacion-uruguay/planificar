@@ -27,6 +27,17 @@
         <button id="btn-sidebar-collapse" class="icon-btn sm" type="button" aria-label="Colapsar barra lateral" title="Colapsar barra lateral">⟨</button>
       </div>
 
+      <div class="mode-switcher" role="group" aria-label="Tipo de aplicación">
+        <button type="button" class="mode-btn is-active" data-set-mode="admin" title="Modo Administrativo (edición completa)">
+          <span aria-hidden="true">🛡️</span>
+          <span class="mode-btn-label">Admin</span>
+        </button>
+        <button type="button" class="mode-btn" data-set-mode="docente" title="Modo Docente (ver y dejar notas)">
+          <span aria-hidden="true">👩‍🏫</span>
+          <span class="mode-btn-label">Docente</span>
+        </button>
+      </div>
+
       <nav class="sidebar-nav" role="tablist" aria-label="Herramientas">
         <div class="nav-group">
           <span class="nav-group-label">Agenda</span>
@@ -100,23 +111,24 @@
         </div>
 
         <div class="topbar-actions">
-          <button id="btn-new-course" class="btn btn-primary" type="button">
+          <span id="app-mode-pill" class="app-mode-pill">🛡️ Administrativo</span>
+          <button id="btn-new-course" class="btn btn-primary admin-only" type="button">
             <span aria-hidden="true">＋</span><span class="hide-sm">Nueva clase</span>
           </button>
           <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Cambiar tema">🌙</button>
           <details class="menu">
             <summary class="icon-btn" aria-label="Más opciones">⋯</summary>
             <div class="menu-panel" role="menu">
-              <button id="btn-new-special" class="menu-item" type="button" role="menuitem">⭐ Agendar fecha especial</button>
-              <button id="btn-new-plan-menu" class="menu-item" type="button" role="menuitem">📋 Nueva planificación</button>
-              <button id="btn-new-resource-menu" class="menu-item" type="button" role="menuitem">📚 Nuevo recurso</button>
-              <hr />
+              <button id="btn-new-special" class="menu-item admin-only" type="button" role="menuitem">⭐ Agendar fecha especial</button>
+              <button id="btn-new-plan-menu" class="menu-item admin-only" type="button" role="menuitem">📋 Nueva planificación</button>
+              <button id="btn-new-resource-menu" class="menu-item admin-only" type="button" role="menuitem">📚 Nuevo recurso</button>
+              <hr class="admin-only" />
               <button id="btn-export-ics" class="menu-item" type="button" role="menuitem">📆 Exportar a Google Calendar (.ics)</button>
               <button id="btn-export-json" class="menu-item" type="button" role="menuitem">💾 Descargar respaldo</button>
-              <button id="btn-import-json" class="menu-item" type="button" role="menuitem">📂 Importar respaldo</button>
-              <hr />
-              <button id="btn-reset-demo" class="menu-item" type="button" role="menuitem">↺ Restaurar ejemplo</button>
-              <button id="btn-clear-all" class="menu-item danger" type="button" role="menuitem">🗑️ Vaciar todo</button>
+              <button id="btn-import-json" class="menu-item admin-only" type="button" role="menuitem">📂 Importar respaldo</button>
+              <hr class="admin-only" />
+              <button id="btn-reset-demo" class="menu-item admin-only" type="button" role="menuitem">↺ Restaurar ejemplo</button>
+              <button id="btn-clear-all" class="menu-item danger admin-only" type="button" role="menuitem">🗑️ Vaciar todo</button>
             </div>
           </details>
           <input id="input-import-json" type="file" accept="application/json,.json" hidden />
@@ -151,7 +163,7 @@
 
         <!-- VISTA 4: FECHAS ESPECIALES -->
         <section id="view-fechas" class="view" role="tabpanel" hidden>
-          <div class="view-toolbar">
+          <div class="view-toolbar admin-only">
             <button id="btn-new-special-inline" class="btn btn-secondary" type="button">⭐ Agendar fecha</button>
           </div>
           <div id="specials"></div>
@@ -163,7 +175,7 @@
             <select id="filter-plan-course" class="toolbar-select" aria-label="Filtrar por grupo">
               <option value="">Todos los grupos</option>
             </select>
-            <button id="btn-new-plan" class="btn btn-primary" type="button">＋ Nueva planificación</button>
+            <button id="btn-new-plan" class="btn btn-primary admin-only" type="button">＋ Nueva planificación</button>
           </div>
           <div id="plans"></div>
         </section>
@@ -179,7 +191,7 @@
                 <option value="">Todos los grupos</option>
               </select>
             </div>
-            <button id="btn-new-student" class="btn btn-primary" type="button">＋ Nueva ficha</button>
+            <button id="btn-new-student" class="btn btn-primary admin-only" type="button">＋ Nueva ficha</button>
           </div>
           <div id="groups"></div>
         </section>
@@ -196,7 +208,7 @@
               <option value="Guía docente">Guía docente</option>
               <option value="Otro">Otro</option>
             </select>
-            <button id="btn-new-resource" class="btn btn-primary" type="button">＋ Nuevo recurso</button>
+            <button id="btn-new-resource" class="btn btn-primary admin-only" type="button">＋ Nuevo recurso</button>
           </div>
           <div id="resources"></div>
         </section>

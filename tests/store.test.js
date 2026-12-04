@@ -108,6 +108,13 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
   assert.equal(migrated.students[0].history.length, 1);
   assert.equal(migrated.students[0].photo, '');
   assert.equal(migrated.students[0].year, '');
+  assert.deepEqual(migrated.students[0].teacherNotes, []);
+
+  const tn = store.addTeacherNote(st.id, { author: 'Prof. Laura', text: 'Trabajó muy bien en equipo', date: '04/12/2026' });
+  assert.equal(store.getState().students[0].teacherNotes.length, 1);
+  assert.equal(tn.author, 'Prof. Laura');
+  store.deleteTeacherNote(st.id, tn.id);
+  assert.equal(store.getState().students[0].teacherNotes.length, 0);
 
   const res = store.addResource({
     title: 'MakeCode',

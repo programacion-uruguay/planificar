@@ -7,6 +7,7 @@ export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'planificar_agenda_state';
 export const THEME_STORAGE_KEY = 'planificar_theme';
 export const SIDEBAR_STORAGE_KEY = 'planificar_sidebar_collapsed';
+export const APP_MODE_STORAGE_KEY = 'planificar_app_mode';
 export const TIMEZONE = 'America/Montevideo';
 
 export const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];

@@ -27,6 +27,18 @@ function normalizeHistory(rawHistory) {
     .filter((entry) => entry.date || entry.text);
 }
 
+function normalizeTeacherNotes(rawNotes) {
+  if (!Array.isArray(rawNotes)) return [];
+  return rawNotes
+    .map((entry, idx) => ({
+      id: String(entry?.id || `tn_${Date.now()}_${idx}`),
+      date: String(entry?.date || '').trim(),
+      author: String(entry?.author || 'Docente').trim() || 'Docente',
+      text: String(entry?.text || '').trim()
+    }))
+    .filter((entry) => entry.text);
+}
+
 /**
  * Migra datos guardados de versiones anteriores al esquema actual.
  * @param {unknown} raw
@@ -96,7 +108,8 @@ export function migrateState(raw) {
         grade: String(st.grade || ''),
         notes: String(st.notes || ''),
         photo: typeof st.photo === 'string' ? st.photo : '',
-        history: normalizeHistory(st.history)
+        history: normalizeHistory(st.history),
+        teacherNotes: normalizeTeacherNotes(st.teacherNotes)
       }))
     : [];
 
@@ -329,7 +342,8 @@ export function createStore(storage = globalThis.localStorage) {
         grade: (payload.grade || '').trim(),
         notes: (payload.notes || '').trim(),
         photo: typeof payload.photo === 'string' ? payload.photo : '',
-        history: normalizeHistory(payload.history)
+        history: normalizeHistory(payload.history),
+        teacherNotes: normalizeTeacherNotes(payload.teacherNotes)
       };
       state.students.push(item);
       notify();
@@ -349,8 +363,32 @@ export function createStore(storage = globalThis.localStorage) {
       if (patch.notes !== undefined) st.notes = String(patch.notes).trim();
       if (patch.photo !== undefined) st.photo = typeof patch.photo === 'string' ? patch.photo : '';
       if (patch.history !== undefined) st.history = normalizeHistory(patch.history);
+      if (patch.teacherNotes !== undefined) st.teacherNotes = normalizeTeacherNotes(patch.teacherNotes);
       notify();
       return clone(st);
+    },
+
+    addTeacherNote(studentId, payload) {
+      const st = state.students.find((item) => item.id === studentId);
+      const text = String(payload?.text || '').trim();
+      if (!st || !text) return null;
+      if (!Array.isArray(st.teacherNotes)) st.teacherNotes = [];
+      const note = {
+        id: `tn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: String(payload?.date || new Date().toLocaleDateString('es-UY')).trim(),
+        author: String(payload?.author || 'Docente').trim() || 'Docente',
+        text
+      };
+      st.teacherNotes.push(note);
+      notify();
+      return clone(note);
+    },
+
+    deleteTeacherNote(studentId, noteId) {
+      const st = state.students.find((item) => item.id === studentId);
+      if (!st || !Array.isArray(st.teacherNotes)) return;
+      st.teacherNotes = st.teacherNotes.filter((n) => n.id !== noteId);
+      notify();
     },
 
     deleteStudent(studentId) {
