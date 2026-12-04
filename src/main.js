@@ -49,6 +49,7 @@ const ui = {
   weekOffset: 0,
   activeDay: jsToDay[new Date().getDay()] || 'Lunes',
   openCourseId: null,
+  openCourseDate: '',
   mode: document.body.dataset.page === 'docente' ? 'docente' : 'admin',
   activeTeacher: '',
   session: null
@@ -303,7 +304,10 @@ function render(state = store.getState()) {
   if (ui.openCourseId) {
     const course = state.courses.find((c) => c.id === ui.openCourseId);
     if (course) {
-      renderCourseDrawer(el.drawerContent, course);
+      renderCourseDrawer(el.drawerContent, course, {
+        dateIso: ui.openCourseDate,
+        plans: state.plans
+      });
     } else {
       closeDrawer();
     }
@@ -490,21 +494,28 @@ $('btn-today').addEventListener('click', () => {
 /* ------------------------------------------------------------------ */
 /* Panel de detalle                                                   */
 /* ------------------------------------------------------------------ */
-function openDrawer(courseId) {
-  const course = store.getState().courses.find((c) => c.id === courseId);
+function openDrawer(courseId, dateIso = '') {
+  const state = store.getState();
+  const course = state.courses.find((c) => c.id === courseId);
   if (!course) return;
   ui.openCourseId = courseId;
-  renderCourseDrawer(el.drawerContent, course);
+  ui.openCourseDate = dateIso;
+  renderCourseDrawer(el.drawerContent, course, {
+    dateIso,
+    plans: state.plans
+  });
   if (!el.drawer.open) el.drawer.showModal();
 }
 
 function closeDrawer() {
   ui.openCourseId = null;
+  ui.openCourseDate = '';
   if (el.drawer.open) el.drawer.close();
 }
 
 el.drawer.addEventListener('close', () => {
   ui.openCourseId = null;
+  ui.openCourseDate = '';
 });
 
 document.querySelectorAll('dialog').forEach((dlg) => {
@@ -518,10 +529,59 @@ document.querySelectorAll('dialog').forEach((dlg) => {
 /* ------------------------------------------------------------------ */
 const pad = (n) => String(n).padStart(2, '0');
 
+const DAYS_LIST = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+
+function createScheduleRowElement({ day = 'Lunes', start = '08:00', end = '09:00' } = {}, allowRemove = true) {
+  const row = document.createElement('div');
+  row.className = 'schedule-row';
+
+  const daySel = document.createElement('select');
+  daySel.className = 'schedule-day-input';
+  daySel.innerHTML = DAYS_LIST.map((d) => `<option value="${d}">${d}</option>`).join('');
+  daySel.value = day;
+
+  const startIn = document.createElement('input');
+  startIn.type = 'time';
+  startIn.className = 'schedule-start-input';
+  startIn.required = true;
+  startIn.step = '300';
+  startIn.value = start;
+
+  const endIn = document.createElement('input');
+  endIn.type = 'time';
+  endIn.className = 'schedule-end-input';
+  endIn.required = true;
+  endIn.step = '300';
+  endIn.value = end;
+
+  const rmBtn = document.createElement('button');
+  rmBtn.type = 'button';
+  rmBtn.className = 'icon-btn sm';
+  rmBtn.setAttribute('aria-label', 'Quitar horario');
+  rmBtn.textContent = '✕';
+  rmBtn.hidden = !allowRemove;
+  rmBtn.addEventListener('click', () => {
+    const list = $('course-schedules-list');
+    if (list && list.children.length > 1) row.remove();
+  });
+
+  row.append(daySel, startIn, endIn, rmBtn);
+  return row;
+}
+
+$('btn-add-schedule-row')?.addEventListener('click', () => {
+  const list = $('course-schedules-list');
+  if (!list) return;
+  list.appendChild(createScheduleRowElement({ day: ui.activeDay, start: '08:00', end: '09:00' }, true));
+});
+
 function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
   el.formCourse.reset();
   el.courseError.hidden = true;
   $('course-id').value = '';
+  const list = $('course-schedules-list');
+  const addBtn = $('btn-add-schedule-row');
+  if (list) list.innerHTML = '';
 
   if (courseId) {
     const c = store.getState().courses.find((item) => item.id === courseId);
@@ -531,59 +591,55 @@ function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
     $('course-name').value = c.name;
     if ($('course-subgroup')) $('course-subgroup').value = c.subgroup || '';
     if ($('course-teacher')) $('course-teacher').value = c.teacher || '';
-    $('course-day').value = c.day;
-    $('course-start').value = c.start;
-    $('course-end').value = c.end;
-    $('course-room').value = c.room;
-    $('course-project').value = c.project || '';
-    $('course-present').value = c.present;
-    $('course-total').value = c.total;
-    $('course-progress').value = c.progress;
-    $('course-status').value = c.status;
+    $('course-room').value = c.room || '';
+    if ($('course-start-date')) $('course-start-date').value = c.startDate || '';
+    if ($('course-end-date')) $('course-end-date').value = c.endDate || '';
+    if (addBtn) addBtn.hidden = true;
+    list?.appendChild(createScheduleRowElement({ day: c.day, start: c.start, end: c.end }, false));
   } else {
-    $('modal-course-title').textContent = 'Nueva clase';
-    $('course-day').value = day || ui.activeDay;
-    if (hour !== null) {
-      $('course-start').value = `${pad(hour)}:00`;
-      $('course-end').value = `${pad(Math.min(hour + 1, 23))}:00`;
-    }
+    $('modal-course-title').textContent = 'Asignar clase';
+    if (addBtn) addBtn.hidden = false;
+    const startVal = hour !== null ? `${pad(hour)}:00` : '08:00';
+    const endVal = hour !== null ? `${pad(Math.min(hour + 1, 23))}:00` : '09:00';
+    list?.appendChild(
+      createScheduleRowElement({ day: day || ui.activeDay, start: startVal, end: endVal }, true)
+    );
   }
-  $('course-progress-val').textContent = $('course-progress').value;
   el.modalCourse.showModal();
   $('course-name').focus();
 }
 
-$('course-progress').addEventListener('input', (e) => {
-  $('course-progress-val').textContent = e.target.value;
-});
-
 el.formCourse.addEventListener('submit', (e) => {
   e.preventDefault();
-  const payload = {
-    name: $('course-name').value,
-    subgroup: $('course-subgroup')?.value || '',
-    teacher:
-      ui.mode === 'docente'
-        ? ui.activeTeacher
-        : $('course-teacher')?.value || '',
-    day: $('course-day').value,
-    start: $('course-start').value,
-    end: $('course-end').value,
-    room: $('course-room').value,
-    project: $('course-project').value,
-    present: $('course-present').value,
-    total: $('course-total').value,
-    progress: $('course-progress').value,
-    status: $('course-status').value
-  };
+  const name = $('course-name').value.trim();
+  const startDate = $('course-start-date')?.value || '';
+  const endDate = $('course-end-date')?.value || '';
 
-  const error = !payload.name.trim()
-    ? 'Escribe el nombre del grupo.'
-    : !payload.start || !payload.end
-      ? 'Indica la hora de inicio y de fin.'
-      : toMinutes(payload.end) <= toMinutes(payload.start)
-        ? 'La hora de fin debe ser posterior a la de inicio.'
-        : '';
+  const rows = [...document.querySelectorAll('#course-schedules-list .schedule-row')].map((row) => ({
+    day: row.querySelector('.schedule-day-input')?.value || 'Lunes',
+    start: row.querySelector('.schedule-start-input')?.value || '',
+    end: row.querySelector('.schedule-end-input')?.value || ''
+  }));
+
+  let error = '';
+  if (!name) {
+    error = 'Escribe el nombre del grupo.';
+  } else if (startDate && endDate && endDate < startDate) {
+    error = 'La fecha de fin de clases debe ser posterior al comienzo.';
+  } else if (rows.length === 0) {
+    error = 'Agrega al menos un día y horario.';
+  } else {
+    for (const r of rows) {
+      if (!r.start || !r.end) {
+        error = 'Indica la hora de inicio y de fin en todos los horarios.';
+        break;
+      }
+      if (toMinutes(r.end) <= toMinutes(r.start)) {
+        error = `En ${r.day}, la hora de fin debe ser posterior a la de inicio.`;
+        break;
+      }
+    }
+  }
 
   if (error) {
     el.courseError.textContent = error;
@@ -591,15 +647,29 @@ el.formCourse.addEventListener('submit', (e) => {
     return;
   }
 
+  const basePayload = {
+    name,
+    subgroup: $('course-subgroup')?.value || '',
+    teacher: ui.mode === 'docente' ? ui.activeTeacher : $('course-teacher')?.value || '',
+    room: $('course-room').value,
+    startDate,
+    endDate
+  };
+
   const id = $('course-id').value;
   if (id) {
-    store.updateCourse(id, payload);
+    const first = rows[0];
+    store.updateCourse(id, { ...basePayload, day: first.day, start: first.start, end: first.end });
     toast('Clase actualizada');
   } else {
-    const created = store.addCourse(payload);
-    ui.activeDay = created.day;
+    let lastDay = ui.activeDay;
+    rows.forEach((r) => {
+      const created = store.addCourse({ ...basePayload, day: r.day, start: r.start, end: r.end });
+      lastDay = created.day;
+    });
+    ui.activeDay = lastDay;
     render();
-    toast('Clase creada');
+    toast(rows.length > 1 ? `${rows.length} horarios asignados` : 'Clase asignada');
   }
   el.modalCourse.close();
 });
@@ -626,12 +696,14 @@ el.formSpecial.addEventListener('submit', (e) => {
   toast('Fecha especial agendada');
 });
 
-function openPlanModal() {
+function openPlanModal({ course = '', day = '', date = '', teacher = '' } = {}) {
   el.formPlan.reset();
-  if (ui.mode === 'docente' && ui.activeTeacher) {
-    $('plan-teacher').value = ui.activeTeacher;
+  if ($('plan-course') && course) $('plan-course').value = course;
+  if ($('plan-teacher')) {
+    $('plan-teacher').value = teacher || (ui.mode === 'docente' ? ui.activeTeacher : '');
   }
-  $('plan-day').value = ui.activeDay || '';
+  $('plan-day').value = day || ui.activeDay || '';
+  if ($('plan-date') && date) $('plan-date').value = date;
   el.modalPlan.showModal();
   $('plan-title').focus();
 }
@@ -1098,8 +1170,19 @@ document.addEventListener('click', (e) => {
   const d = t.dataset;
   const isDocente = ui.mode === 'docente';
 
-  if (d.openCourse) openDrawer(d.openCourse);
-  else if (d.viewStudent) openStudentViewModal(d.viewStudent);
+  if (d.openCourse) openDrawer(d.openCourse, d.courseDate || '');
+  else if (d.planForCourse) {
+    const course = store.getState().courses.find((c) => c.id === d.planForCourse);
+    closeDrawer();
+    if (course) {
+      openPlanModal({
+        course: course.name,
+        day: course.day,
+        date: d.planDate || '',
+        teacher: course.teacher || (ui.mode === 'docente' ? ui.activeTeacher : '')
+      });
+    }
+  } else if (d.viewStudent) openStudentViewModal(d.viewStudent);
   else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
   else if (d.selectDay) {
     ui.activeDay = d.selectDay;

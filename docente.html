@@ -227,11 +227,11 @@
     <div id="drawer-content" class="drawer-inner"></div>
   </dialog>
 
-  <!-- ================= Modal: clase ================= -->
-  <dialog id="modal-course" class="modal">
+  <!-- ================= Modal: asignar clase / horario ================= -->
+  <dialog id="modal-course" class="modal modal-lg">
     <form id="form-course" class="modal-form" method="dialog" novalidate>
       <header class="modal-head">
-        <h2 id="modal-course-title">Nueva clase</h2>
+        <h2 id="modal-course-title">Asignar clase</h2>
         <button type="button" class="icon-btn" data-close-modal="modal-course" aria-label="Cerrar">✕</button>
       </header>
       <input type="hidden" id="course-id" />
@@ -249,53 +249,27 @@
           <input id="course-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura" autocomplete="off" />
         </label>
         <label class="field">
-          <span>Día</span>
-          <select id="course-day" required>
-            <option value="Lunes">Lunes</option>
-            <option value="Martes">Martes</option>
-            <option value="Miércoles">Miércoles</option>
-            <option value="Jueves">Jueves</option>
-            <option value="Viernes">Viernes</option>
-          </select>
-        </label>
-        <label class="field">
           <span>Aula / laboratorio</span>
           <input id="course-room" type="text" placeholder="Ej: Lab. Robótica" />
         </label>
         <label class="field">
-          <span>Inicio</span>
-          <input id="course-start" type="time" required value="08:00" step="300" />
+          <span>Comienzo de clases</span>
+          <input id="course-start-date" type="date" />
         </label>
         <label class="field">
-          <span>Fin</span>
-          <input id="course-end" type="time" required value="09:00" step="300" />
-        </label>
-        <label class="field span-2">
-          <span>Proyecto actual</span>
-          <input id="course-project" type="text" placeholder="Ej: Semáforo con Micro:bit" />
-        </label>
-        <label class="field">
-          <span>Presentes</span>
-          <input id="course-present" type="number" min="0" value="0" inputmode="numeric" />
-        </label>
-        <label class="field">
-          <span>Total de estudiantes</span>
-          <input id="course-total" type="number" min="1" value="20" inputmode="numeric" />
-        </label>
-        <label class="field span-2">
-          <span>Avance · <output id="course-progress-val">0</output>%</span>
-          <input id="course-progress" type="range" min="0" max="100" step="5" value="0" />
-        </label>
-        <label class="field span-2">
-          <span>Estado del proyecto</span>
-          <select id="course-status">
-            <option value="armado">🔧 En armado</option>
-            <option value="programacion">💻 En programación</option>
-            <option value="terminado">✅ Terminado (falta entregar)</option>
-            <option value="entregado">🏆 Entregado / Evaluado</option>
-          </select>
+          <span>Fin de clases</span>
+          <input id="course-end-date" type="date" />
         </label>
       </div>
+
+      <div class="schedule-editor">
+        <div class="schedule-editor-head">
+          <span>Días y horarios en la semana</span>
+          <button id="btn-add-schedule-row" type="button" class="btn btn-secondary btn-sm">＋ Agregar día/horario</button>
+        </div>
+        <div id="course-schedules-list" class="schedule-rows"></div>
+      </div>
+
       <p id="course-error" class="form-error" role="alert" hidden></p>
       <footer class="modal-foot">
         <button type="button" class="btn btn-ghost" data-close-modal="modal-course">Cancelar</button>

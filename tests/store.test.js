@@ -37,6 +37,8 @@ test('store permite crear cursos, ajustar asistencia, cambiar estado y exportar/
     name: 'Micro:bit 6to',
     subgroup: 'Equipo 1',
     teacher: 'Prof. Laura',
+    startDate: '2026-03-01',
+    endDate: '2026-12-15',
     day: 'Lunes',
     start: '09:00',
     end: '10:30',
@@ -68,6 +70,8 @@ test('store permite crear cursos, ajustar asistencia, cambiar estado y exportar/
   assert.equal(store.getState().courses[0].name, 'Micro:bit 6to');
   assert.equal(store.getState().courses[0].subgroup, 'Equipo 1');
   assert.equal(store.getState().courses[0].teacher, 'Prof. Laura');
+  assert.equal(store.getState().courses[0].startDate, '2026-03-01');
+  assert.equal(store.getState().courses[0].endDate, '2026-12-15');
 });
 
 test('store soporta planificaciones, estudiantes y recursos educativos (schema v2)', () => {

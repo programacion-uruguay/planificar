@@ -8,7 +8,7 @@ import { PROJECT_STATUSES } from '../config/constants.js';
 import { escapeHtml } from '../utils/dom.js';
 import { toneForName } from '../utils/color.js';
 
-export function renderCourseDrawer(container, course) {
+export function renderCourseDrawer(container, course, { dateIso = '', plans = [] } = {}) {
   if (!course) {
     container.innerHTML = '';
     return;
@@ -17,6 +17,13 @@ export function renderCourseDrawer(container, course) {
   const kits = course.kits || [];
   const ready = kits.filter((k) => k.ready).length;
   const attendancePct = course.total ? Math.round((course.present / course.total) * 100) : 0;
+  const matchingPlans = (plans || []).filter(
+    (p) =>
+      p.course === course.name &&
+      (!p.day || p.day === course.day) &&
+      (!dateIso || !p.date || p.date === dateIso)
+  );
+  const dateLabel = dateIso ? ` (${dateIso.split('-').reverse().join('/')})` : '';
 
   container.innerHTML = `
     <header class="drawer-head">
@@ -24,13 +31,37 @@ export function renderCourseDrawer(container, course) {
         <span class="tone-dot tone-${toneForName(course.name)}" aria-hidden="true"></span>
         <div>
           <h2 class="drawer-title">${escapeHtml(course.name)}${course.subgroup ? ` · ${escapeHtml(course.subgroup)}` : ''}</h2>
-          <p class="drawer-sub">${escapeHtml(course.day)} · ${course.start}–${course.end}${course.room ? ` · ${escapeHtml(course.room)}` : ''}${course.teacher ? ` · 👩‍🏫 ${escapeHtml(course.teacher)}` : ''}</p>
+          <p class="drawer-sub">${escapeHtml(course.day)}${escapeHtml(dateLabel)} · ${course.start}–${course.end}${course.room ? ` · ${escapeHtml(course.room)}` : ''}${course.teacher ? ` · 👩‍🏫 ${escapeHtml(course.teacher)}` : ''}</p>
         </div>
       </div>
       <button type="button" class="icon-btn" data-close-drawer aria-label="Cerrar">✕</button>
     </header>
 
     <div class="drawer-body">
+      <section class="drawer-section drawer-plan-box">
+        <div class="drawer-plan-head">
+          <h3 class="section-title" style="margin:0;">📋 Planificación de este día</h3>
+          <button type="button" class="btn btn-primary btn-sm" data-plan-for-course="${course.id}" data-plan-date="${escapeHtml(dateIso)}">
+            ＋ Ingresar planificación
+          </button>
+        </div>
+        ${
+          matchingPlans.length
+            ? `<ul class="drawer-plan-list">
+                ${matchingPlans
+                  .map(
+                    (p) => `
+                  <li class="drawer-plan-item">
+                    <strong>${escapeHtml(p.title)}</strong>
+                    ${p.objectives ? `<span>${escapeHtml(p.objectives)}</span>` : ''}
+                  </li>`
+                  )
+                  .join('')}
+              </ul>`
+            : '<p class="empty-line">Todavía no hay planificación cargada para este día.</p>'
+        }
+      </section>
+
       ${course.project ? `<p class="drawer-project"><span>Proyecto</span>${escapeHtml(course.project)}</p>` : ''}
 
       <section class="drawer-section">

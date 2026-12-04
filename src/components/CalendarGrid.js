@@ -81,7 +81,14 @@ export function renderCalendarGrid(
         )
         .join('');
 
-      const events = layoutDayEvents(visibleCourses.filter((c) => c.day === wd.day))
+      const events = layoutDayEvents(
+        visibleCourses.filter(
+          (c) =>
+            c.day === wd.day &&
+            (!c.startDate || wd.iso >= c.startDate) &&
+            (!c.endDate || wd.iso <= c.endDate)
+        )
+      )
         .map((c) => {
           const startM = toMinutes(c.start);
           const endM = Math.max(toMinutes(c.end), startM + 15);
@@ -91,11 +98,18 @@ export function renderCalendarGrid(
           const status = getStatusMeta(c.status);
           const kits = c.kits || [];
           const kitsPending = kits.filter((k) => !k.ready).length;
+          const hasPlan = (state.plans || []).some(
+            (p) =>
+              p.course === c.name &&
+              (!p.day || p.day === c.day) &&
+              (!p.date || p.date === wd.iso)
+          );
           const titleLabel = c.subgroup ? `${c.name} · ${c.subgroup}` : c.name;
           return `
             <button type="button"
               class="cal-event tone-${toneForName(c.name)} ${compact}"
               data-open-course="${c.id}"
+              data-course-date="${wd.iso}"
               style="top: calc(var(--hour-h) * ${top}); height: calc(var(--hour-h) * ${height} - 3px); left: calc(${(c.lane / c.lanes) * 100}% + 2px); width: calc(${100 / c.lanes}% - 6px);"
               aria-label="${escapeHtml(titleLabel)}, ${c.start} a ${c.end}, ${escapeHtml(c.room)}">
               <span class="ev-title">${escapeHtml(titleLabel)}</span>
@@ -103,6 +117,7 @@ export function renderCalendarGrid(
               <span class="ev-foot">
                 <span title="${status.short}">${status.emoji}</span>
                 <span title="Asistencia">👥 ${c.present}/${c.total}</span>
+                ${hasPlan ? `<span title="Tiene planificación">📋</span>` : ''}
                 ${kitsPending ? `<span title="Materiales pendientes">🧰 ${kitsPending}</span>` : ''}
               </span>
             </button>`;
