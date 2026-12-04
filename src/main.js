@@ -18,7 +18,13 @@ import { createStore } from './state/store.js';
 import { downloadIcsFile } from './services/icsExporter.js';
 import { escapeHtml, createToast } from './utils/dom.js';
 import { setTonePalette, toneForName } from './utils/color.js';
-import { formatWeekLabel, getWeekDays, toIsoDate, toMinutes } from './utils/time.js';
+import {
+  detectScheduleConflicts,
+  formatWeekLabel,
+  getWeekDays,
+  toIsoDate,
+  toMinutes
+} from './utils/time.js';
 import { renderSummaryBar } from './components/SummaryBar.js';
 import { renderCalendarGrid } from './components/CalendarGrid.js';
 import { renderCourseDrawer } from './components/CourseDrawer.js';
@@ -71,6 +77,9 @@ const el = {
   groups: $('groups'),
   resources: $('resources'),
   filterPending: $('filter-pending-kits'),
+  filterWeekTeacher: $('filter-week-teacher'),
+  filterWeekRoom: $('filter-week-room'),
+  conflictsBar: $('schedule-conflicts-bar'),
   filterPlanTeacher: $('filter-plan-teacher'),
   filterPlanDay: $('filter-plan-day'),
   filterPlanCourse: $('filter-plan-course'),
@@ -267,6 +276,56 @@ function renderDaySwitcher(state, weekDays) {
     .join('');
 }
 
+function syncWeekFilters(state) {
+  if (el.filterWeekTeacher) {
+    const curT = el.filterWeekTeacher.value;
+    const teachers = [
+      ...new Set([
+        ...(state.teachers || []),
+        ...(state.courses || []).map((c) => c.teacher).filter(Boolean),
+        ...(state.courses || []).map((c) => c.substituteTeacher).filter(Boolean)
+      ])
+    ];
+    el.filterWeekTeacher.innerHTML =
+      '<option value="">Todos los docentes</option>' +
+      teachers.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    if (teachers.includes(curT)) el.filterWeekTeacher.value = curT;
+  }
+
+  if (el.filterWeekRoom) {
+    const curR = el.filterWeekRoom.value;
+    const rooms = [
+      ...new Set(
+        (state.courses || [])
+          .map((c) => c.room)
+          .filter((r) => r && r.toLowerCase() !== 'por definir')
+      )
+    ];
+    el.filterWeekRoom.innerHTML =
+      '<option value="">Todas las aulas</option>' +
+      rooms.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+    if (rooms.includes(curR)) el.filterWeekRoom.value = curR;
+  }
+
+  if (el.conflictsBar) {
+    const { conflicts } = detectScheduleConflicts(state.courses || []);
+    if (conflicts.length === 0) {
+      el.conflictsBar.hidden = true;
+      el.conflictsBar.innerHTML = '';
+    } else {
+      el.conflictsBar.hidden = false;
+      const preview = conflicts
+        .slice(0, 2)
+        .map(
+          (cf) =>
+            `${cf.day}: ${cf.type === 'room' ? `Aula "${cf.label}"` : `Docente "${cf.label}"`} (${cf.a.name} / ${cf.b.name})`
+        )
+        .join(' · ');
+      el.conflictsBar.innerHTML = `⚠️ <strong>${conflicts.length} choque${conflicts.length === 1 ? '' : 's'} de horario:</strong> ${escapeHtml(preview)}${conflicts.length > 2 ? '…' : ''}`;
+    }
+  }
+}
+
 function render(state = store.getState()) {
   const now = new Date();
   const weekDays = getWeekDays(now, ui.weekOffset);
@@ -277,6 +336,7 @@ function render(state = store.getState()) {
   syncPlanCourseFilter(state);
   syncTeacherFilters(state);
   syncStudentFilters(state);
+  syncWeekFilters(state);
 
   renderSummaryBar(el.summary, state, { now });
   renderDaySwitcher(state, weekDays);
@@ -285,7 +345,9 @@ function render(state = store.getState()) {
     activeDay: ui.activeDay,
     now,
     mode: ui.mode,
-    activeTeacher: ui.activeTeacher
+    activeTeacher: ui.activeTeacher,
+    filterTeacher: el.filterWeekTeacher?.value || '',
+    filterRoom: el.filterWeekRoom?.value || ''
   });
   renderProjectsBoard(el.projects, state);
   renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
@@ -599,6 +661,7 @@ function openCourseModal({ courseId = null, day = null, hour = null, group = '',
     $('course-name').value = c.name;
     if ($('course-subgroup')) $('course-subgroup').value = c.subgroup || '';
     if ($('course-teacher')) $('course-teacher').value = c.teacher || '';
+    if ($('course-substitute-teacher')) $('course-substitute-teacher').value = c.substituteTeacher || '';
     $('course-room').value = c.room || '';
     if ($('course-start-date')) $('course-start-date').value = c.startDate || '';
     if ($('course-end-date')) $('course-end-date').value = c.endDate || '';
@@ -674,6 +737,7 @@ el.formCourse.addEventListener('submit', (e) => {
     name,
     subgroup: $('course-subgroup')?.value || '',
     teacher: ui.mode === 'docente' ? ui.activeTeacher : $('course-teacher')?.value || '',
+    substituteTeacher: $('course-substitute-teacher')?.value || '',
     room: $('course-room').value,
     startDate,
     endDate
@@ -713,7 +777,8 @@ el.formSpecial.addEventListener('submit', (e) => {
     date: $('special-date').value,
     time: $('special-time').value,
     location: $('special-location').value,
-    notes: $('special-notes').value
+    notes: $('special-notes').value,
+    noClasses: Boolean($('special-noclasses')?.checked)
   });
   el.modalSpecial.close();
   toast('Fecha especial agendada');
@@ -1151,6 +1216,8 @@ $('btn-clear-all').addEventListener('click', () => {
 });
 
 el.filterPending.addEventListener('change', () => render());
+el.filterWeekTeacher?.addEventListener('change', () => render());
+el.filterWeekRoom?.addEventListener('change', () => render());
 el.filterPlanTeacher.addEventListener('change', () => render());
 el.filterPlanDay.addEventListener('change', () => render());
 el.filterPlanCourse.addEventListener('change', () => render());
@@ -1266,6 +1333,11 @@ document.addEventListener('click', (e) => {
   } else if (d.cyclePlan) {
     const next = store.cyclePlanStatus(d.cyclePlan);
     if (next) toast(`Planificación: ${next.emoji} ${next.label}`);
+  } else if (d.approvePlan) {
+    const form = t.closest('form');
+    const feedback = form?.querySelector('input')?.value || '';
+    store.reviewPlan(d.approvePlan, { adminReview: 'approved', adminFeedback: feedback });
+    toast('Planificación aprobada');
   } else if (d.deletePlan) {
     if (confirm('¿Eliminar esta planificación?')) {
       store.deletePlan(d.deletePlan);
@@ -1393,6 +1465,16 @@ el.modalTeams?.addEventListener('close', () => {
 
 document.addEventListener('submit', (e) => {
   const form = e.target;
+  if (form.dataset?.reviewPlanForm) {
+    e.preventDefault();
+    const feedback = form.querySelector('input')?.value || '';
+    store.reviewPlan(form.dataset.reviewPlanForm, {
+      adminReview: feedback.trim() ? 'changes_requested' : 'pending',
+      adminFeedback: feedback
+    });
+    toast('Observación guardada');
+    return;
+  }
   if (form.dataset?.addStudentTeamForm) {
     e.preventDefault();
     const input = form.querySelector('input');

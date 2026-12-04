@@ -116,3 +116,60 @@ export function layoutDayEvents(events) {
   if (cluster.length) flush();
   return result;
 }
+
+/**
+ * Detecta choques de horario (mismo docente o misma aula en horarios superpuestos).
+ * @param {Array<object>} courses
+ * @returns {{ byCourseId: Map<string, string[]>, conflicts: Array<{ type: 'teacher'|'room', label: string, day: string, a: object, b: object }> }}
+ */
+export function detectScheduleConflicts(courses) {
+  const byCourseId = new Map();
+  const conflicts = [];
+  const addMsg = (id, msg) => {
+    if (!byCourseId.has(id)) byCourseId.set(id, []);
+    const list = byCourseId.get(id);
+    if (!list.includes(msg)) list.push(msg);
+  };
+
+  const list = Array.isArray(courses) ? courses : [];
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    const aStart = toMinutes(a.start);
+    const aEnd = Math.max(toMinutes(a.end), aStart + 1);
+    const aTeacher = String(a.substituteTeacher || a.teacher || '').trim().toLowerCase();
+    const aRoom = String(a.room || '').trim().toLowerCase();
+
+    for (let j = i + 1; j < list.length; j++) {
+      const b = list[j];
+      if (a.day !== b.day) continue;
+      const bStart = toMinutes(b.start);
+      const bEnd = Math.max(toMinutes(b.end), bStart + 1);
+      if (!(aStart < bEnd && bStart < aEnd)) continue;
+
+      const bTeacher = String(b.substituteTeacher || b.teacher || '').trim().toLowerCase();
+      if (aTeacher && bTeacher && aTeacher === bTeacher) {
+        const display = a.substituteTeacher || a.teacher;
+        const msg = `Choque docente: ${display}`;
+        conflicts.push({ type: 'teacher', label: display, day: a.day, a, b });
+        addMsg(a.id, msg);
+        addMsg(b.id, msg);
+      }
+
+      const bRoom = String(b.room || '').trim().toLowerCase();
+      if (
+        aRoom &&
+        bRoom &&
+        aRoom !== 'por definir' &&
+        bRoom !== 'por definir' &&
+        aRoom === bRoom
+      ) {
+        const msg = `Choque aula: ${a.room}`;
+        conflicts.push({ type: 'room', label: a.room, day: a.day, a, b });
+        addMsg(a.id, msg);
+        addMsg(b.id, msg);
+      }
+    }
+  }
+
+  return { byCourseId, conflicts };
+}

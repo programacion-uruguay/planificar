@@ -8,7 +8,13 @@
 import { DAY_SHORT, getStatusMeta } from '../config/constants.js';
 import { escapeHtml } from '../utils/dom.js';
 import { toneForName } from '../utils/color.js';
-import { computeHourRange, layoutDayEvents, toIsoDate, toMinutes } from '../utils/time.js';
+import {
+  computeHourRange,
+  detectScheduleConflicts,
+  layoutDayEvents,
+  toIsoDate,
+  toMinutes
+} from '../utils/time.js';
 
 /**
  * @param {HTMLElement} container
@@ -18,12 +24,31 @@ import { computeHourRange, layoutDayEvents, toIsoDate, toMinutes } from '../util
 export function renderCalendarGrid(
   container,
   state,
-  { weekDays, activeDay, now = new Date(), mode = 'admin', activeTeacher = '' }
+  {
+    weekDays,
+    activeDay,
+    now = new Date(),
+    mode = 'admin',
+    activeTeacher = '',
+    filterTeacher = '',
+    filterRoom = ''
+  }
 ) {
   const isDocente = mode === 'docente';
-  const visibleCourses = (state.courses || []).filter((c) =>
-    isDocente && activeTeacher ? !c.teacher || c.teacher === activeTeacher : true
-  );
+  const visibleCourses = (state.courses || []).filter((c) => {
+    const effectiveTeacher = c.substituteTeacher || c.teacher;
+    if (isDocente && activeTeacher) {
+      return !c.teacher || c.teacher === activeTeacher || c.substituteTeacher === activeTeacher;
+    }
+    if (filterTeacher && effectiveTeacher !== filterTeacher && c.teacher !== filterTeacher) {
+      return false;
+    }
+    if (filterRoom && (c.room || '') !== filterRoom) {
+      return false;
+    }
+    return true;
+  });
+  const { byCourseId } = detectScheduleConflicts(state.courses || []);
   const { startHour, endHour } = computeHourRange(visibleCourses);
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const todayIso = toIsoDate(now);
@@ -36,8 +61,15 @@ export function renderCalendarGrid(
   }
   const weekHasSpecials = weekDays.some((wd) => specialsByDate.has(wd.iso));
 
-  const dayClass = (wd) =>
-    [wd.iso === todayIso ? 'is-today' : '', wd.day === activeDay ? 'is-active' : ''].join(' ');
+  const dayClass = (wd) => {
+    const daySpecials = specialsByDate.get(wd.iso) || [];
+    const hasNoClasses = daySpecials.some((sp) => sp.noClasses);
+    return [
+      wd.iso === todayIso ? 'is-today' : '',
+      wd.day === activeDay ? 'is-active' : '',
+      hasNoClasses ? 'is-noclasses' : ''
+    ].join(' ');
+  };
 
   const headHtml = weekDays
     .map(
@@ -59,7 +91,7 @@ export function renderCalendarGrid(
             ${(specialsByDate.get(wd.iso) || [])
               .map(
                 (sp) =>
-                  `<button type="button" class="cal-chip" data-goto-specials title="${escapeHtml(sp.title)}">⭐ ${escapeHtml(sp.title)}</button>`
+                  `<button type="button" class="cal-chip ${sp.noClasses ? 'is-noclasses' : ''}" data-goto-specials title="${escapeHtml(sp.title)}">${sp.noClasses ? '🚫' : '⭐'} ${escapeHtml(sp.title)}</button>`
               )
               .join('')}
           </div>`
@@ -104,16 +136,24 @@ export function renderCalendarGrid(
               (!p.day || p.day === c.day) &&
               (!p.date || p.date === wd.iso)
           );
+          const conflicts = byCourseId.get(c.id) || [];
+          const hasConflict = conflicts.length > 0;
           const titleLabel = c.subgroup ? `${c.name} · ${c.subgroup}` : c.name;
+          const teacherLabel = c.substituteTeacher
+            ? `🔄 ${c.substituteTeacher}`
+            : c.teacher
+              ? `👩‍🏫 ${c.teacher}`
+              : '';
           return `
             <button type="button"
-              class="cal-event tone-${toneForName(c.name)} ${compact}"
+              class="cal-event tone-${toneForName(c.name)} ${compact} ${hasConflict ? 'is-conflict' : ''}"
               data-open-course="${c.id}"
               data-course-date="${wd.iso}"
+              title="${hasConflict ? escapeHtml(conflicts.join(' | ')) : ''}"
               style="top: calc(var(--hour-h) * ${top}); height: calc(var(--hour-h) * ${height} - 3px); left: calc(${(c.lane / c.lanes) * 100}% + 2px); width: calc(${100 / c.lanes}% - 6px);"
               aria-label="${escapeHtml(titleLabel)}, ${c.start} a ${c.end}, ${escapeHtml(c.room)}">
-              <span class="ev-title">${escapeHtml(titleLabel)}</span>
-              <span class="ev-meta">${c.start}–${c.end}${c.room ? ` · ${escapeHtml(c.room)}` : ''}${c.teacher ? ` · 👩‍🏫 ${escapeHtml(c.teacher)}` : ''}</span>
+              <span class="ev-title">${hasConflict ? '⚠️ ' : ''}${escapeHtml(titleLabel)}</span>
+              <span class="ev-meta">${c.start}–${c.end}${c.room ? ` · ${escapeHtml(c.room)}` : ''}${teacherLabel ? ` · ${escapeHtml(teacherLabel)}` : ''}</span>
               <span class="ev-foot">
                 <span title="${status.short}">${status.emoji}</span>
                 <span title="Asistencia">👥 ${c.present}/${c.total}</span>

@@ -7,6 +7,9 @@ import { escapeHtml } from '../utils/dom.js';
 import { daysUntil, formatShortDate } from '../utils/time.js';
 
 const TYPE_EMOJI = {
+  'Feriado / Vacaciones': '🎉',
+  'Jornada institucional': '🏛️',
+  'Reunión de familias': '👪',
   'Muestra anual': '🎪',
   'Entrega final': '📦',
   Evaluación: '📝',
@@ -45,6 +48,7 @@ export function renderSpecialsList(container, state, { now = new Date() } = {}) 
               <div class="timeline-top">
                 <h3 class="card-title">${TYPE_EMOJI[sp.type] || '⭐'} ${escapeHtml(sp.title)}</h3>
                 <span class="count-pill ${n >= 0 && n <= 7 ? 'is-warn' : ''}">${countdownLabel(n)}</span>
+                ${sp.noClasses ? '<span class="count-pill is-danger">🚫 Sin clases</span>' : ''}
               </div>
               <p class="card-sub">${formatShortDate(sp.date)} · ${escapeHtml(sp.time)}${sp.location ? ` · ${escapeHtml(sp.location)}` : ''}${sp.course ? ` · ${escapeHtml(sp.course)}` : ''}</p>
               ${sp.notes ? `<p class="timeline-notes">${escapeHtml(sp.notes)}</p>` : ''}

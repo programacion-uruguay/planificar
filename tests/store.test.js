@@ -215,3 +215,34 @@ test('syncFromStorage refleja cambios del docente en la instancia del administra
     'Equipo 1'
   );
 });
+
+test('store soporta suplentes, días sin clases y supervisión de planificaciones', () => {
+  const storage = createMemoryStorage();
+  const store = createStore(storage);
+  store.clearAll();
+
+  const c = store.addCourse({
+    name: '2do A',
+    day: 'Lunes',
+    start: '13:00',
+    end: '15:00',
+    room: 'Lab 1',
+    teacher: 'Prof. Laura',
+    substituteTeacher: 'Prof. Diego'
+  });
+  assert.equal(store.getState().courses.find((x) => x.id === c.id)?.substituteTeacher, 'Prof. Diego');
+
+  const sp = store.addSpecial({
+    title: 'Jornada institucional',
+    type: 'Jornada institucional',
+    date: '2026-12-10',
+    noClasses: true
+  });
+  assert.equal(store.getState().specials.find((x) => x.id === sp.id)?.noClasses, true);
+
+  const plan = store.addPlan({ title: 'Unidad 1', course: '2do A', teacher: 'Prof. Laura' });
+  store.reviewPlan(plan.id, { adminReview: 'approved', adminFeedback: 'Excelente propuesta' });
+  const updated = store.getState().plans.find((x) => x.id === plan.id);
+  assert.equal(updated.adminReview, 'approved');
+  assert.equal(updated.adminFeedback, 'Excelente propuesta');
+});

@@ -137,6 +137,17 @@
       <main id="main" class="main">
         <!-- VISTA 1: SEMANA -->
         <section id="view-semana" class="view is-active" role="tabpanel">
+          <div class="toolbar-row week-admin-toolbar">
+            <div class="toolbar-filters">
+              <select id="filter-week-teacher" class="toolbar-select" aria-label="Filtrar calendario por docente">
+                <option value="">Todos los docentes</option>
+              </select>
+              <select id="filter-week-room" class="toolbar-select" aria-label="Filtrar calendario por aula">
+                <option value="">Todas las aulas</option>
+              </select>
+            </div>
+            <div id="schedule-conflicts-bar" class="conflicts-bar" hidden></div>
+          </div>
           <div id="day-switcher" class="day-switcher" role="tablist" aria-label="Día"></div>
           <div id="calendar" class="calendar-wrap"></div>
           <p class="hint">Toca un espacio libre para crear una clase · toca una clase para ver asistencia, avance y materiales.</p>
@@ -253,6 +264,10 @@
           <input id="course-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura" autocomplete="off" />
         </label>
         <label class="field">
+          <span>Suplente (opcional)</span>
+          <input id="course-substitute-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Diego" autocomplete="off" />
+        </label>
+        <label class="field span-2">
           <span>Aula / laboratorio</span>
           <input id="course-room" type="text" placeholder="Ej: Lab. Robótica" />
         </label>
@@ -297,6 +312,9 @@
         <label class="field">
           <span>Tipo</span>
           <select id="special-type">
+            <option value="Feriado / Vacaciones">🎉 Feriado / Vacaciones</option>
+            <option value="Jornada institucional">🏛️ Jornada institucional</option>
+            <option value="Reunión de familias">👪 Reunión de familias</option>
             <option value="Muestra anual">🎪 Muestra anual</option>
             <option value="Entrega final">📦 Entrega final</option>
             <option value="Evaluación">📝 Evaluación</option>
@@ -315,9 +333,13 @@
           <span>Hora</span>
           <input id="special-time" type="time" required value="14:00" />
         </label>
-        <label class="field span-2">
+        <label class="field">
           <span>Lugar</span>
           <input id="special-location" type="text" placeholder="Ej: Salón de actos" />
+        </label>
+        <label class="switch span-2" style="padding: 4px 0;">
+          <input id="special-noclasses" type="checkbox" />
+          <span>🚫 Día sin clases (asueto / feriado / jornada)</span>
         </label>
         <label class="field span-2">
           <span>Notas</span>

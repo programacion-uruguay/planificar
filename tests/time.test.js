@@ -69,3 +69,20 @@ test('setTonePalette da colores distintos a los primeros 8 grupos', async () => 
   const tones = names.map((n) => toneForName(n));
   assert.equal(new Set(tones).size, names.length);
 });
+
+test('detectScheduleConflicts detecta choques de docente (incluyendo suplente) y de aula', async () => {
+  const { detectScheduleConflicts } = await import('../src/utils/time.js');
+  const { byCourseId, conflicts } = detectScheduleConflicts([
+    { id: 'c1', name: '2do A', day: 'Lunes', start: '13:00', end: '15:00', room: 'Lab 1', teacher: 'Prof. Laura' },
+    { id: 'c2', name: '2do B', day: 'Lunes', start: '14:00', end: '15:30', room: 'Lab 1', teacher: 'Prof. Ana' },
+    { id: 'c3', name: '5to', day: 'Lunes', start: '14:30', end: '16:00', room: 'Por definir', teacher: 'Prof. Laura' },
+    { id: 'c4', name: '6to', day: 'Martes', start: '10:00', end: '11:00', room: 'Lab 1', teacher: 'Prof. Laura' }
+  ]);
+
+  assert.equal(conflicts.length, 2);
+  assert.ok(byCourseId.get('c1').some((m) => m.includes('Choque aula')));
+  assert.ok(byCourseId.get('c1').some((m) => m.includes('Choque docente')));
+  assert.ok(byCourseId.get('c2').some((m) => m.includes('Choque aula')));
+  assert.ok(byCourseId.get('c3').some((m) => m.includes('Choque docente')));
+  assert.equal(byCourseId.has('c4'), false);
+});

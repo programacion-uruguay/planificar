@@ -55,6 +55,7 @@ export function migrateState(raw) {
         name: String(c.name || 'Curso sin nombre'),
         subgroup: String(c.subgroup || ''),
         teacher: String(c.teacher || ''),
+        substituteTeacher: String(c.substituteTeacher || ''),
         startDate: String(c.startDate || ''),
         endDate: String(c.endDate || ''),
         day: String(c.day || 'Lunes'),
@@ -87,7 +88,8 @@ export function migrateState(raw) {
         date: String(s.date || ''),
         time: String(s.time || '14:00'),
         location: String(s.location || ''),
-        notes: String(s.notes || '')
+        notes: String(s.notes || ''),
+        noClasses: Boolean(s.noClasses)
       }))
     : [];
 
@@ -102,7 +104,11 @@ export function migrateState(raw) {
         objectives: String(p.objectives || ''),
         contents: String(p.contents || ''),
         activities: String(p.activities || ''),
-        status: PLAN_STATUSES.some((s) => s.id === p.status) ? p.status : 'borrador'
+        status: PLAN_STATUSES.some((s) => s.id === p.status) ? p.status : 'borrador',
+        adminReview: ['pending', 'approved', 'changes_requested'].includes(p.adminReview)
+          ? p.adminReview
+          : 'pending',
+        adminFeedback: String(p.adminFeedback || '')
       }))
     : [];
 
@@ -235,6 +241,7 @@ export function createStore(storage = globalThis.localStorage) {
         name: payload.name.trim(),
         subgroup: String(payload.subgroup || '').trim(),
         teacher,
+        substituteTeacher: String(payload.substituteTeacher || '').trim(),
         startDate: String(payload.startDate || '').trim(),
         endDate: String(payload.endDate || '').trim(),
         day: payload.day,
@@ -265,6 +272,10 @@ export function createStore(storage = globalThis.localStorage) {
         name: payload.name.trim(),
         subgroup: payload.subgroup !== undefined ? String(payload.subgroup).trim() : (target.subgroup || ''),
         teacher,
+        substituteTeacher:
+          payload.substituteTeacher !== undefined
+            ? String(payload.substituteTeacher).trim()
+            : (target.substituteTeacher || ''),
         startDate: payload.startDate !== undefined ? String(payload.startDate).trim() : (target.startDate || ''),
         endDate: payload.endDate !== undefined ? String(payload.endDate).trim() : (target.endDate || ''),
         day: payload.day,
@@ -354,7 +365,8 @@ export function createStore(storage = globalThis.localStorage) {
         date: payload.date,
         time: payload.time || '14:00',
         location: (payload.location || '').trim(),
-        notes: (payload.notes || '').trim()
+        notes: (payload.notes || '').trim(),
+        noClasses: Boolean(payload.noClasses)
       };
       state.specials.push(item);
       notify();
@@ -382,11 +394,26 @@ export function createStore(storage = globalThis.localStorage) {
         objectives: (payload.objectives || '').trim(),
         contents: (payload.contents || '').trim(),
         activities: (payload.activities || '').trim(),
-        status: PLAN_STATUSES.some((s) => s.id === payload.status) ? payload.status : 'borrador'
+        status: PLAN_STATUSES.some((s) => s.id === payload.status) ? payload.status : 'borrador',
+        adminReview: 'pending',
+        adminFeedback: ''
       };
       state.plans.push(item);
       notify();
       return item;
+    },
+
+    reviewPlan(planId, { adminReview, adminFeedback }) {
+      const plan = state.plans.find((p) => p.id === planId);
+      if (!plan) return null;
+      if (['pending', 'approved', 'changes_requested'].includes(adminReview)) {
+        plan.adminReview = adminReview;
+      }
+      if (adminFeedback !== undefined) {
+        plan.adminFeedback = String(adminFeedback).trim();
+      }
+      notify();
+      return clone(plan);
     },
 
     addTeacher(name) {

@@ -7,10 +7,17 @@ import { DAYS, getPlanStatusMeta } from '../config/constants.js';
 import { escapeHtml } from '../utils/dom.js';
 import { toneForName } from '../utils/color.js';
 
+const REVIEW_META = {
+  approved: { label: 'Visto bueno', emoji: '✅', cls: 'is-ok' },
+  changes_requested: { label: 'Con observaciones', emoji: '💬', cls: 'is-warn' },
+  pending: { label: 'Sin revisar', emoji: '⏳', cls: '' }
+};
+
 function renderPlanCard(p, { isDocente, activeTeacher }) {
   const st = getPlanStatusMeta(p.status);
   const statusCls = p.status === 'dictada' ? 'is-ok' : p.status === 'en_curso' ? 'is-warn' : '';
   const canEdit = !isDocente || !p.teacher || p.teacher === activeTeacher;
+  const rev = REVIEW_META[p.adminReview] || REVIEW_META.pending;
 
   return `
   <article class="card">
@@ -34,6 +41,7 @@ function renderPlanCard(p, { isDocente, activeTeacher }) {
               </button>`
             : `<span class="count-pill ${statusCls}">${st.emoji} ${st.label}</span>`
         }
+        <span class="count-pill ${rev.cls}" title="Supervisión de Administración">${rev.emoji} ${rev.label}</span>
         ${
           !isDocente
             ? `<button type="button" class="icon-btn sm" data-delete-plan="${p.id}" aria-label="Eliminar planificación">🗑️</button>`
@@ -46,6 +54,20 @@ function renderPlanCard(p, { isDocente, activeTeacher }) {
       ${p.contents ? `<div><dt>Contenidos</dt><dd>${escapeHtml(p.contents)}</dd></div>` : ''}
       ${p.activities ? `<div><dt>Actividades</dt><dd>${escapeHtml(p.activities)}</dd></div>` : ''}
     </dl>
+    ${
+      p.adminFeedback
+        ? `<div class="plan-feedback-box"><strong>💬 Devolución de Administración:</strong> ${escapeHtml(p.adminFeedback)}</div>`
+        : ''
+    }
+    ${
+      !isDocente
+        ? `<form class="plan-review-bar" data-review-plan-form="${p.id}">
+            <input type="text" value="${escapeHtml(p.adminFeedback || '')}" placeholder="Escribir devolución u observación..." aria-label="Devolución para ${escapeHtml(p.title)}" />
+            <button type="button" class="btn btn-secondary btn-sm" data-approve-plan="${p.id}" title="Dar visto bueno">✅ Visto bueno</button>
+            <button type="submit" class="btn btn-secondary btn-sm" title="Guardar observación">💬 Observar</button>
+          </form>`
+        : ''
+    }
   </article>`;
 }
 
