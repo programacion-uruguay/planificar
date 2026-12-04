@@ -26,7 +26,7 @@ import {
   toMinutes
 } from './utils/time.js';
 import { renderSummaryBar } from './components/SummaryBar.js';
-import { renderCalendarGrid } from './components/CalendarGrid.js';
+import { renderCalendarGrid, renderTeacherDayGrid } from './components/CalendarGrid.js';
 import { renderCourseDrawer } from './components/CourseDrawer.js';
 import { renderProjectsBoard } from './components/ProjectsBoard.js';
 import { renderKitsChecklist } from './components/KitsChecklist.js';
@@ -53,6 +53,7 @@ const jsToDay = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Vie
 
 const ui = {
   view: 'semana',
+  calendarMode: 'week',
   weekOffset: 0,
   activeDay: jsToDay[new Date().getDay()] || 'Lunes',
   openCourseId: null,
@@ -77,6 +78,7 @@ const el = {
   groups: $('groups'),
   resources: $('resources'),
   filterPending: $('filter-pending-kits'),
+  filterWeekDay: $('filter-week-day'),
   filterWeekTeacher: $('filter-week-teacher'),
   filterWeekRoom: $('filter-week-room'),
   conflictsBar: $('schedule-conflicts-bar'),
@@ -103,6 +105,8 @@ const el = {
   studentError: $('student-error'),
   modalTeams: $('modal-teams'),
   teamsBody: $('teams-body'),
+  modalCluster: $('modal-cluster'),
+  clusterBody: $('cluster-body'),
   themeToggle: $('btn-theme-toggle'),
   appModePill: $('app-mode-pill'),
   importInput: $('input-import-json'),
@@ -338,17 +342,38 @@ function render(state = store.getState()) {
   syncStudentFilters(state);
   syncWeekFilters(state);
 
+  const isTeacherGrid = ui.mode === 'admin' && ui.calendarMode === 'teacher';
+  if (el.filterWeekDay) {
+    el.filterWeekDay.hidden = !isTeacherGrid;
+    el.filterWeekDay.value = ui.activeDay;
+  }
+  if (el.filterWeekTeacher) {
+    el.filterWeekTeacher.hidden = isTeacherGrid;
+  }
+  document.querySelectorAll('[data-cal-mode]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.calMode === ui.calendarMode);
+  });
+
   renderSummaryBar(el.summary, state, { now });
   renderDaySwitcher(state, weekDays);
-  renderCalendarGrid(el.calendar, state, {
-    weekDays,
-    activeDay: ui.activeDay,
-    now,
-    mode: ui.mode,
-    activeTeacher: ui.activeTeacher,
-    filterTeacher: el.filterWeekTeacher?.value || '',
-    filterRoom: el.filterWeekRoom?.value || ''
-  });
+  if (isTeacherGrid) {
+    renderTeacherDayGrid(el.calendar, state, {
+      weekDays,
+      activeDay: ui.activeDay,
+      now,
+      filterRoom: el.filterWeekRoom?.value || ''
+    });
+  } else {
+    renderCalendarGrid(el.calendar, state, {
+      weekDays,
+      activeDay: ui.activeDay,
+      now,
+      mode: ui.mode,
+      activeTeacher: ui.activeTeacher,
+      filterTeacher: el.filterWeekTeacher?.value || '',
+      filterRoom: el.filterWeekRoom?.value || ''
+    });
+  }
   renderProjectsBoard(el.projects, state);
   renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
   renderSpecialsList(el.specials, state, { now });
@@ -645,7 +670,14 @@ $('btn-add-schedule-row')?.addEventListener('click', () => {
   list.appendChild(createScheduleRowElement({ day: ui.activeDay, start: '08:00', end: '09:00' }, true));
 });
 
-function openCourseModal({ courseId = null, day = null, hour = null, group = '', subgroup = '' } = {}) {
+function openCourseModal({
+  courseId = null,
+  day = null,
+  hour = null,
+  group = '',
+  subgroup = '',
+  teacher = ''
+} = {}) {
   el.formCourse.reset();
   el.courseError.hidden = true;
   $('course-id').value = '';
@@ -670,6 +702,9 @@ function openCourseModal({ courseId = null, day = null, hour = null, group = '',
   } else {
     $('modal-course-title').textContent = group ? `Asignar clase · ${group}` : 'Asignar clase';
     if (addBtn) addBtn.hidden = false;
+    if (teacher && $('course-teacher')) {
+      $('course-teacher').value = teacher;
+    }
     if (group) {
       $('course-name').value = group;
       const existing = store.getState().courses.find((c) => c.name === group);
@@ -1216,6 +1251,10 @@ $('btn-clear-all').addEventListener('click', () => {
 });
 
 el.filterPending.addEventListener('change', () => render());
+el.filterWeekDay?.addEventListener('change', (e) => {
+  ui.activeDay = e.target.value;
+  render();
+});
 el.filterWeekTeacher?.addEventListener('change', () => render());
 el.filterWeekRoom?.addEventListener('change', () => render());
 el.filterPlanTeacher.addEventListener('change', () => render());
@@ -1254,14 +1293,57 @@ $('btn-add-teacher')?.addEventListener('click', () => {
 /* ------------------------------------------------------------------ */
 /* Delegación de eventos                                              */
 /* ------------------------------------------------------------------ */
+function openClusterModal(idsCsv, dateIso = '') {
+  if (!el.modalCluster || !el.clusterBody) return;
+  const ids = String(idsCsv || '').split(',').filter(Boolean);
+  const state = store.getState();
+  const { byCourseId } = detectScheduleConflicts(state.courses || []);
+  const courses = ids
+    .map((id) => state.courses.find((c) => c.id === id))
+    .filter(Boolean)
+    .sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+
+  $('modal-cluster-title').textContent = `${courses.length} clases simultáneas`;
+  $('modal-cluster-sub').textContent = courses[0]
+    ? `${courses[0].day} · Toca una clase para abrir su detalle`
+    : '';
+
+  el.clusterBody.innerHTML = courses
+    .map((c) => {
+      const conflicts = byCourseId.get(c.id) || [];
+      const hasConflict = conflicts.length > 0;
+      const titleLabel = c.subgroup ? `${c.name} · ${c.subgroup}` : c.name;
+      const teacher = c.substituteTeacher ? `🔄 ${c.substituteTeacher}` : c.teacher ? `👩‍🏫 ${c.teacher}` : 'Sin docente';
+      return `
+      <button type="button" class="cluster-card tone-${toneForName(c.name)} ${hasConflict ? 'is-conflict' : ''}" data-open-course="${c.id}" data-course-date="${escapeHtml(dateIso)}">
+        <div class="cluster-card-top">
+          <strong>${hasConflict ? '⚠️ ' : ''}${escapeHtml(titleLabel)}</strong>
+          <span>${c.start}–${c.end}</span>
+        </div>
+        <div class="cluster-card-meta">${escapeHtml(teacher)}${c.room ? ` · 📍 ${escapeHtml(c.room)}` : ''}</div>
+        ${hasConflict ? `<div class="cluster-card-warn">${escapeHtml(conflicts[0])}</div>` : ''}
+      </button>`;
+    })
+    .join('');
+
+  el.modalCluster.showModal();
+}
+
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   const d = t.dataset;
   const isDocente = ui.mode === 'docente';
 
-  if (d.openCourse) openDrawer(d.openCourse, d.courseDate || '');
-  else if (d.planForCourse) {
+  if (d.calMode) {
+    ui.calendarMode = d.calMode;
+    render();
+  } else if (d.openCluster) {
+    openClusterModal(d.openCluster, d.courseDate || '');
+  } else if (d.openCourse) {
+    if (el.modalCluster?.open) el.modalCluster.close();
+    openDrawer(d.openCourse, d.courseDate || '');
+  } else if (d.planForCourse) {
     const course = store.getState().courses.find((c) => c.id === d.planForCourse);
     closeDrawer();
     if (course) {
@@ -1273,7 +1355,7 @@ document.addEventListener('click', (e) => {
       });
     }
   } else if (d.viewStudent) openStudentViewModal(d.viewStudent);
-  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
+  else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour), teacher: d.slotTeacher || '' });
   else if (d.selectDay) {
     ui.activeDay = d.selectDay;
     render();

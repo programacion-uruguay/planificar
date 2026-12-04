@@ -139,6 +139,17 @@
         <section id="view-semana" class="view is-active" role="tabpanel">
           <div class="toolbar-row week-admin-toolbar">
             <div class="toolbar-filters">
+              <div class="cal-mode-switch" role="group" aria-label="Modo de calendario">
+                <button type="button" id="btn-cal-mode-week" class="cal-mode-btn is-active" data-cal-mode="week">📅 Lun–Vie</button>
+                <button type="button" id="btn-cal-mode-teacher" class="cal-mode-btn" data-cal-mode="teacher">👩‍🏫 Por docente</button>
+              </div>
+              <select id="filter-week-day" class="toolbar-select" aria-label="Día en vista por docente" hidden>
+                <option value="Lunes">Lunes</option>
+                <option value="Martes">Martes</option>
+                <option value="Miércoles">Miércoles</option>
+                <option value="Jueves">Jueves</option>
+                <option value="Viernes">Viernes</option>
+              </select>
               <select id="filter-week-teacher" class="toolbar-select" aria-label="Filtrar calendario por docente">
                 <option value="">Todos los docentes</option>
               </select>
@@ -595,6 +606,23 @@
       <div id="teams-body" class="teams-body"></div>
       <footer class="modal-foot">
         <button type="button" class="btn btn-primary" data-close-modal="modal-teams">Listo</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ================= Modal: clases simultáneas en horario ================= -->
+  <dialog id="modal-cluster" class="modal modal-lg">
+    <div class="modal-form">
+      <header class="modal-head">
+        <div>
+          <h2 id="modal-cluster-title">Clases simultáneas</h2>
+          <p id="modal-cluster-sub" class="card-sub">Toca una clase para ver su detalle, asistencia o materiales</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-cluster" aria-label="Cerrar">✕</button>
+      </header>
+      <div id="cluster-body" class="cluster-grid"></div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-cluster">Cerrar</button>
       </footer>
     </div>
   </dialog>

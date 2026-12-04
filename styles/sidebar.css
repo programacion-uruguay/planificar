@@ -1419,3 +1419,109 @@ body.sidebar-collapsed .teacher-selector-wrap {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+
+/* ---------- Vista Por docente (7+ profesores simultáneos) y modal de horario agrupado ---------- */
+.cal-mode-switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.cal-mode-btn {
+  border: 0;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.cal-mode-btn.is-active {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-1);
+}
+
+.cal-event-more {
+  background: var(--surface-2);
+  color: var(--fg);
+  border: 1px dashed var(--line-strong);
+}
+
+.cal-teacher-scroll {
+  overflow-x: auto;
+}
+
+.cal-teacher .cal-row {
+  grid-template-columns: var(--gutter-w) repeat(var(--teacher-cols, 1), minmax(165px, 1fr));
+}
+
+.cal-teacher-head {
+  padding: var(--s-2) var(--s-2);
+}
+
+.cal-teacher-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--s-2);
+}
+
+.cluster-card {
+  border: 0;
+  border-radius: var(--r-md);
+  padding: var(--s-3);
+  text-align: left;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-fg) 12%, transparent);
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.cluster-card:hover {
+  transform: translateY(-1px);
+}
+
+.cluster-card.is-conflict {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.cluster-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--text-sm);
+}
+
+.cluster-card-top span {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.cluster-card-meta {
+  font-size: var(--text-xs);
+  opacity: 0.9;
+}
+
+.cluster-card-warn {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--danger);
+}
