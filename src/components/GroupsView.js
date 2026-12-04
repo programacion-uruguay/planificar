@@ -134,18 +134,14 @@ export function renderGroupsView(container, state, options = {}) {
                     (st) => `
               <li class="student-ficha">
                 <div class="student-ficha-head">
-                  ${
-                    isDocente
-                      ? `<div class="student-avatar-btn">${renderAvatar(st, group)}</div>`
-                      : `<button type="button" class="student-avatar-btn" data-edit-student="${st.id}" aria-label="Abrir ficha de ${escapeHtml(st.name)}">${renderAvatar(st, group)}</button>`
-                  }
+                  <button type="button" class="student-avatar-btn" data-${isDocente ? 'view' : 'edit'}-student="${st.id}" aria-label="Abrir ficha de ${escapeHtml(st.name)}">
+                    ${renderAvatar(st, group)}
+                  </button>
                   <div class="student-ficha-main">
                     <div class="student-ficha-title-row">
-                      ${
-                        isDocente
-                          ? `<span class="student-name-btn" style="cursor:default;text-decoration:underline;">${escapeHtml(st.name)}</span>`
-                          : `<button type="button" class="student-name-btn" data-edit-student="${st.id}">${escapeHtml(st.name)}</button>`
-                      }
+                      <button type="button" class="student-name-btn" data-${isDocente ? 'view' : 'edit'}-student="${st.id}">
+                        ${escapeHtml(st.name)}
+                      </button>
                       <div class="student-meta-pills">
                         ${st.year ? `<span class="meta-pill">${escapeHtml(st.year)}</span>` : ''}
                         ${st.course ? `<span class="meta-pill meta-pill-group">${escapeHtml(st.course)}</span>` : ''}
@@ -165,8 +161,11 @@ export function renderGroupsView(container, state, options = {}) {
                     }
                   </div>
                   ${
-                    !isDocente
+                    isDocente
                       ? `<div class="student-ficha-actions">
+                          <button type="button" class="btn btn-secondary btn-sm" data-view-student="${st.id}" title="Ver ficha completa e historial">📄 Ver ficha</button>
+                        </div>`
+                      : `<div class="student-ficha-actions">
                           <input type="text" class="student-grade-input"
                             value="${escapeHtml(st.grade)}"
                             placeholder="Nota"
@@ -176,7 +175,6 @@ export function renderGroupsView(container, state, options = {}) {
                           <button type="button" class="btn btn-ghost btn-sm" data-edit-student="${st.id}" title="Ver / editar ficha completa">📄 Ficha</button>
                           <button type="button" class="icon-btn sm" data-delete-student="${st.id}" aria-label="Quitar ${escapeHtml(st.name)}">✕</button>
                         </div>`
-                      : ''
                   }
                 </div>
                 ${renderHistoryBlock(st.history)}

@@ -883,6 +883,70 @@ body.sidebar-collapsed .teacher-selector-wrap {
   color: var(--fg-muted);
 }
 
+/* ---------- Modal ver ficha (solo lectura + notas) ---------- */
+.student-view-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-height: 70dvh;
+  overflow-y: auto;
+}
+
+.student-view-header {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.student-view-photo {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-md);
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  flex-shrink: 0;
+}
+
+.student-view-photo-fallback {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: var(--text-lg);
+  background: var(--tone-bg, var(--surface-3));
+  color: var(--tone-fg, var(--fg));
+}
+
+.student-view-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.student-view-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.student-view-notes {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.student-view-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
 /* ---------- Notas del docente dentro de la ficha ---------- */
 .teacher-notes-box {
   border-top: 1px dashed var(--line-strong);

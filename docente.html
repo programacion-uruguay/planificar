@@ -514,6 +514,20 @@
     </form>
   </dialog>
 
+  <!-- ================= Modal: ver ficha (solo lectura + notas) ================= -->
+  <dialog id="modal-student-view" class="modal modal-lg">
+    <div class="modal-form">
+      <header class="modal-head">
+        <h2 id="modal-student-view-title">Ficha del estudiante</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-student-view" aria-label="Cerrar">✕</button>
+      </header>
+      <div id="student-view-body" class="student-view-body"></div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-student-view">Cerrar</button>
+      </footer>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="src/main.js"></script>

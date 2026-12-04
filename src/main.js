@@ -15,7 +15,7 @@ import {
 } from './config/constants.js';
 import { createStore } from './state/store.js';
 import { downloadIcsFile } from './services/icsExporter.js';
-import { createToast } from './utils/dom.js';
+import { escapeHtml, createToast } from './utils/dom.js';
 import { setTonePalette, toneForName } from './utils/color.js';
 import { formatWeekLabel, getWeekDays, toIsoDate, toMinutes } from './utils/time.js';
 import { renderSummaryBar } from './components/SummaryBar.js';
@@ -744,6 +744,96 @@ function collectHistoryFromEditor() {
     .filter((entry) => entry.date || entry.text);
 }
 
+function openStudentViewModal(studentId) {
+  const modal = $('modal-student-view');
+  const body = $('student-view-body');
+  if (!modal || !body) return;
+
+  const st = store.getState().students.find((item) => item.id === studentId);
+  if (!st) return;
+
+  ui.openViewStudentId = studentId;
+  $('modal-student-view-title').textContent = st.name;
+
+  const historyRows =
+    Array.isArray(st.history) && st.history.length
+      ? `<div class="student-history-table">
+          ${st.history
+            .map(
+              (entry) => `
+            <div class="student-history-row">
+              <div class="student-history-date">${escapeHtml(entry.date || '—')}</div>
+              <div class="student-history-text">${escapeHtml(entry.text || '')}</div>
+            </div>`
+            )
+            .join('')}
+        </div>`
+      : '<p class="empty-line">Sin historial registrado todavía.</p>';
+
+  const teacherNotes = Array.isArray(st.teacherNotes) ? st.teacherNotes : [];
+  const notesHtml = `
+    <div class="teacher-notes-box" style="border-top:0;padding:0;background:transparent;">
+      <div class="teacher-notes-title">Notas del docente</div>
+      ${
+        teacherNotes.length
+          ? `<div class="teacher-notes-list">
+              ${teacherNotes
+                .map(
+                  (n) => `
+                <div class="teacher-note-item">
+                  <span class="teacher-note-meta">${escapeHtml(n.date || '')}${n.author ? ` · ${escapeHtml(n.author)}` : ''}</span>
+                  <span class="teacher-note-text">${escapeHtml(n.text)}</span>
+                </div>`
+                )
+                .join('')}
+            </div>`
+          : '<p class="empty-line">Todavía no hay notas de docentes.</p>'
+      }
+      <form class="teacher-note-form" data-add-teacher-note="${st.id}">
+        <input type="text" required placeholder="Dejar una nota del docente..." aria-label="Dejar nota para ${escapeHtml(st.name)}" />
+        <button type="submit" class="btn btn-primary btn-sm">Guardar nota</button>
+      </form>
+    </div>`;
+
+  const avatarHtml = st.photo
+    ? `<img class="student-view-photo" src="${escapeHtml(st.photo)}" alt="Foto de ${escapeHtml(st.name)}" />`
+    : `<div class="student-view-photo student-view-photo-fallback tone-${toneForName(st.course || '')}">${escapeHtml(
+        st.name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p[0])
+          .join('')
+          .toUpperCase() || '?'
+      )}</div>`;
+
+  body.innerHTML = `
+    <div class="student-view-header">
+      ${avatarHtml}
+      <div class="student-view-meta">
+        <h3 class="student-view-name">${escapeHtml(st.name)}</h3>
+        <div class="student-meta-pills">
+          ${st.year ? `<span class="meta-pill">${escapeHtml(st.year)}</span>` : ''}
+          ${st.course ? `<span class="meta-pill meta-pill-group">${escapeHtml(st.course)}</span>` : ''}
+          ${st.grade ? `<span class="meta-pill">${escapeHtml(st.grade)}</span>` : ''}
+        </div>
+        ${st.notes ? `<p class="student-view-notes">${escapeHtml(st.notes)}</p>` : ''}
+      </div>
+    </div>
+    <div class="student-view-section">
+      <div class="teacher-notes-title">Historial</div>
+      ${historyRows}
+    </div>
+    ${notesHtml}
+  `;
+
+  if (!modal.open) modal.showModal();
+}
+
+$('modal-student-view')?.addEventListener('close', () => {
+  ui.openViewStudentId = null;
+});
+
 function openStudentModal({ studentId = null, defaultCourse = '', defaultYear = '' } = {}) {
   el.formStudent.reset();
   el.studentError.hidden = true;
@@ -978,6 +1068,7 @@ document.addEventListener('click', (e) => {
   const isDocente = ui.mode === 'docente';
 
   if (d.openCourse) openDrawer(d.openCourse);
+  else if (d.viewStudent) openStudentViewModal(d.viewStudent);
   else if (d.selectDay) {
     ui.activeDay = d.selectDay;
     render();
@@ -1069,6 +1160,9 @@ document.addEventListener('submit', (e) => {
       author: ui.mode === 'docente' ? ui.activeTeacher || 'Docente' : 'Administrativo',
       text: input.value
     });
+    if (ui.openViewStudentId === form.dataset.addTeacherNote) {
+      openStudentViewModal(ui.openViewStudentId);
+    }
     toast('Nota guardada');
     return;
   }
