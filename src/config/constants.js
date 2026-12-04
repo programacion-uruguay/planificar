@@ -8,6 +8,7 @@ export const STORAGE_KEY = 'planificar_agenda_state';
 export const THEME_STORAGE_KEY = 'planificar_theme';
 export const SIDEBAR_STORAGE_KEY = 'planificar_sidebar_collapsed';
 export const APP_MODE_STORAGE_KEY = 'planificar_app_mode';
+export const ACTIVE_TEACHER_STORAGE_KEY = 'planificar_active_teacher';
 export const TIMEZONE = 'America/Montevideo';
 
 export const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
@@ -202,11 +203,15 @@ export const DEFAULT_STATE = {
       notes: 'Evaluación de armado mecánico y rutina de movimientos.'
     }
   ],
+  teachers: ['Prof. Laura', 'Prof. Martín'],
   plans: [
     {
       id: 'p1',
       title: 'Unidad 1: Sensores y variables ambientales',
       course: 'Micro:bit 5to',
+      teacher: 'Prof. Laura',
+      day: 'Martes',
+      date: '',
       objectives: 'Leer temperatura y humedad con bloques condicionales y mostrar alertas en la matriz LED.',
       contents: 'Entradas analógicas, variables, estructuras if/else, calibración básica.',
       activities: '1. Conectar DHT11. 2. Programar lectura cada 5s. 3. Probar umbral de calor con secador.',
@@ -216,6 +221,9 @@ export const DEFAULT_STATE = {
       id: 'p2',
       title: 'Introducción a servomotores y ángulos',
       course: 'Arduino & Sensores 6to',
+      teacher: 'Prof. Martín',
+      day: 'Jueves',
+      date: '',
       objectives: 'Controlar la posición de dos servomotores SG90 usando potenciómetros.',
       contents: 'Librería Servo.h, mapeo de valores analogRead (0–1023 a 0–180°).',
       activities: 'Armado en protoboard y rutina de movimiento suave para pinza robótica.',

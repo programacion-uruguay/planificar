@@ -6,6 +6,7 @@
  */
 
 import {
+  ACTIVE_TEACHER_STORAGE_KEY,
   APP_MODE_STORAGE_KEY,
   DAY_SHORT,
   PROJECT_STATUSES,
@@ -49,7 +50,8 @@ const ui = {
   weekOffset: 0,
   activeDay: jsToDay[new Date().getDay()] || 'Lunes',
   openCourseId: null,
-  mode: 'admin'
+  mode: 'admin',
+  activeTeacher: ''
 };
 
 const el = {
@@ -66,10 +68,13 @@ const el = {
   groups: $('groups'),
   resources: $('resources'),
   filterPending: $('filter-pending-kits'),
+  filterPlanTeacher: $('filter-plan-teacher'),
+  filterPlanDay: $('filter-plan-day'),
   filterPlanCourse: $('filter-plan-course'),
   filterStudentYear: $('filter-student-year'),
   filterStudentGroup: $('filter-student-group'),
   filterResourceCat: $('filter-resource-cat'),
+  activeTeacherSelect: $('active-teacher-select'),
   drawer: $('drawer'),
   drawerContent: $('drawer-content'),
   modalCourse: $('modal-course'),
@@ -164,6 +169,43 @@ function syncPlanCourseFilter(state) {
   if (names.includes(current)) el.filterPlanCourse.value = current;
 }
 
+function syncTeacherFilters(state) {
+  const teachers = [
+    ...new Set([
+      ...(state.teachers || []),
+      ...(state.plans || []).map((p) => p.teacher).filter(Boolean),
+      ...(state.students || [])
+        .flatMap((st) => st.teacherNotes || [])
+        .map((n) => n.author)
+        .filter((a) => a && a !== 'Docente')
+    ])
+  ];
+
+  const currentPlanTeacher = el.filterPlanTeacher.value;
+  el.filterPlanTeacher.innerHTML =
+    '<option value="">Todos los docentes</option>' +
+    teachers.map((t) => `<option value="${t.replaceAll('"', '&quot;')}">${t}</option>`).join('');
+  if (teachers.includes(currentPlanTeacher)) el.filterPlanTeacher.value = currentPlanTeacher;
+
+  const teacherDatalist = $('teacher-options');
+  if (teacherDatalist) {
+    teacherDatalist.innerHTML = teachers
+      .map((t) => `<option value="${t.replaceAll('"', '&quot;')}"></option>`)
+      .join('');
+  }
+
+  if (el.activeTeacherSelect) {
+    if (!ui.activeTeacher || !teachers.includes(ui.activeTeacher)) {
+      ui.activeTeacher = teachers[0] || 'Docente';
+    }
+    const list = teachers.length ? teachers : ['Docente'];
+    el.activeTeacherSelect.innerHTML = list
+      .map((t) => `<option value="${t.replaceAll('"', '&quot;')}">${t}</option>`)
+      .join('');
+    el.activeTeacherSelect.value = ui.activeTeacher;
+  }
+}
+
 function syncStudentFilters(state) {
   const currentYear = el.filterStudentYear.value;
   const currentGroup = el.filterStudentGroup.value;
@@ -228,6 +270,7 @@ function render(state = store.getState()) {
   el.weekLabel.textContent = formatWeekLabel(weekDays);
   updateSidebarBadges(state);
   syncPlanCourseFilter(state);
+  syncTeacherFilters(state);
   syncStudentFilters(state);
 
   renderSummaryBar(el.summary, state, { now });
@@ -236,7 +279,13 @@ function render(state = store.getState()) {
   renderProjectsBoard(el.projects, state);
   renderKitsChecklist(el.kits, state, { onlyPending: el.filterPending.checked });
   renderSpecialsList(el.specials, state, { now });
-  renderPlansView(el.plans, state, { filterCourse: el.filterPlanCourse.value });
+  renderPlansView(el.plans, state, {
+    filterCourse: el.filterPlanCourse.value,
+    filterTeacher: el.filterPlanTeacher.value,
+    filterDay: el.filterPlanDay.value,
+    mode: ui.mode,
+    activeTeacher: ui.activeTeacher
+  });
   renderGroupsView(el.groups, state, {
     filterYear: el.filterStudentYear.value,
     filterGroup: el.filterStudentGroup.value,
@@ -308,6 +357,11 @@ function applyAppMode(mode, { persist = true, silent = false } = {}) {
 }
 
 function initAppMode() {
+  try {
+    ui.activeTeacher = localStorage.getItem(ACTIVE_TEACHER_STORAGE_KEY) || '';
+  } catch {
+    ui.activeTeacher = '';
+  }
   const params = new URLSearchParams(globalThis.location?.search || '');
   const fromUrl = params.get('modo');
   if (fromUrl === 'docente' || fromUrl === 'admin') {
@@ -502,6 +556,10 @@ el.formSpecial.addEventListener('submit', (e) => {
 
 function openPlanModal() {
   el.formPlan.reset();
+  if (ui.mode === 'docente' && ui.activeTeacher) {
+    $('plan-teacher').value = ui.activeTeacher;
+  }
+  $('plan-day').value = ui.activeDay || '';
   el.modalPlan.showModal();
   $('plan-title').focus();
 }
@@ -510,7 +568,10 @@ el.formPlan.addEventListener('submit', (e) => {
   e.preventDefault();
   store.addPlan({
     title: $('plan-title').value,
+    teacher: $('plan-teacher').value || (ui.mode === 'docente' ? ui.activeTeacher : ''),
     course: $('plan-course').value,
+    day: $('plan-day').value,
+    date: $('plan-date').value,
     status: $('plan-status').value,
     objectives: $('plan-objectives').value,
     contents: $('plan-contents').value,
@@ -816,10 +877,38 @@ $('btn-clear-all').addEventListener('click', () => {
 });
 
 el.filterPending.addEventListener('change', () => render());
+el.filterPlanTeacher.addEventListener('change', () => render());
+el.filterPlanDay.addEventListener('change', () => render());
 el.filterPlanCourse.addEventListener('change', () => render());
 el.filterStudentYear.addEventListener('change', () => render());
 el.filterStudentGroup.addEventListener('change', () => render());
 el.filterResourceCat.addEventListener('change', () => render());
+
+el.activeTeacherSelect?.addEventListener('change', (e) => {
+  ui.activeTeacher = e.target.value;
+  try {
+    localStorage.setItem(ACTIVE_TEACHER_STORAGE_KEY, ui.activeTeacher);
+  } catch {
+    /* modo privado */
+  }
+  render();
+});
+
+$('btn-add-teacher')?.addEventListener('click', () => {
+  const name = prompt('Nombre del docente (ej: Prof. Ana):');
+  if (!name?.trim()) return;
+  const added = store.addTeacher(name);
+  if (added) {
+    ui.activeTeacher = added;
+    try {
+      localStorage.setItem(ACTIVE_TEACHER_STORAGE_KEY, added);
+    } catch {
+      /* modo privado */
+    }
+    render();
+    toast(`Docente activo: ${added}`);
+  }
+});
 
 document.querySelectorAll('[data-set-mode]').forEach((btn) => {
   btn.addEventListener('click', () => applyAppMode(btn.dataset.setMode));
@@ -840,7 +929,10 @@ document.addEventListener('click', (e) => {
     render();
   } else if (d.gotoSpecials !== undefined) setView('fechas');
   else if (d.closeDrawer !== undefined) closeDrawer();
-  else if (isDocente) return;
+  else if (d.cyclePlan) {
+    const next = store.cyclePlanStatus(d.cyclePlan);
+    if (next) toast(`Planificación: ${next.emoji} ${next.label}`);
+  } else if (isDocente) return;
   else if (d.slotDay) openCourseModal({ day: d.slotDay, hour: Number(d.slotHour) });
   else if (d.attInc) store.adjustAttendance(d.attInc, 1);
   else if (d.attDec) store.adjustAttendance(d.attDec, -1);
@@ -912,7 +1004,10 @@ document.addEventListener('submit', (e) => {
   if (form.dataset?.addTeacherNote) {
     e.preventDefault();
     const input = form.querySelector('input');
-    store.addTeacherNote(form.dataset.addTeacherNote, { text: input.value });
+    store.addTeacherNote(form.dataset.addTeacherNote, {
+      author: ui.mode === 'docente' ? ui.activeTeacher || 'Docente' : 'Administrativo',
+      text: input.value
+    });
     toast('Nota guardada');
     return;
   }

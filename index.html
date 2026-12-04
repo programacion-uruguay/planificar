@@ -38,6 +38,14 @@
         </button>
       </div>
 
+      <div id="teacher-selector-wrap" class="teacher-selector-wrap docente-only">
+        <label class="teacher-selector-label" for="active-teacher-select">Docente activo</label>
+        <div class="teacher-selector-row">
+          <select id="active-teacher-select" class="teacher-select" aria-label="Docente activo"></select>
+          <button id="btn-add-teacher" type="button" class="icon-btn sm" title="Agregar docente" aria-label="Agregar docente">＋</button>
+        </div>
+      </div>
+
       <nav class="sidebar-nav" role="tablist" aria-label="Herramientas">
         <div class="nav-group">
           <span class="nav-group-label">Agenda</span>
@@ -120,7 +128,7 @@
             <summary class="icon-btn" aria-label="Más opciones">⋯</summary>
             <div class="menu-panel" role="menu">
               <button id="btn-new-special" class="menu-item admin-only" type="button" role="menuitem">⭐ Agendar fecha especial</button>
-              <button id="btn-new-plan-menu" class="menu-item admin-only" type="button" role="menuitem">📋 Nueva planificación</button>
+              <button id="btn-new-plan-menu" class="menu-item" type="button" role="menuitem">📋 Nueva planificación</button>
               <button id="btn-new-resource-menu" class="menu-item admin-only" type="button" role="menuitem">📚 Nuevo recurso</button>
               <hr class="admin-only" />
               <button id="btn-export-ics" class="menu-item" type="button" role="menuitem">📆 Exportar a Google Calendar (.ics)</button>
@@ -172,10 +180,23 @@
         <!-- VISTA 5: PLANIFICACIÓN -->
         <section id="view-planificacion" class="view" role="tabpanel" hidden>
           <div class="toolbar-row">
-            <select id="filter-plan-course" class="toolbar-select" aria-label="Filtrar por grupo">
-              <option value="">Todos los grupos</option>
-            </select>
-            <button id="btn-new-plan" class="btn btn-primary admin-only" type="button">＋ Nueva planificación</button>
+            <div class="toolbar-filters">
+              <select id="filter-plan-teacher" class="toolbar-select" aria-label="Filtrar por docente">
+                <option value="">Todos los docentes</option>
+              </select>
+              <select id="filter-plan-day" class="toolbar-select" aria-label="Filtrar por día">
+                <option value="">Todos los días</option>
+                <option value="Lunes">Lunes</option>
+                <option value="Martes">Martes</option>
+                <option value="Miércoles">Miércoles</option>
+                <option value="Jueves">Jueves</option>
+                <option value="Viernes">Viernes</option>
+              </select>
+              <select id="filter-plan-course" class="toolbar-select" aria-label="Filtrar por grupo">
+                <option value="">Todos los grupos</option>
+              </select>
+            </div>
+            <button id="btn-new-plan" class="btn btn-primary" type="button">＋ Nueva planificación</button>
           </div>
           <div id="plans"></div>
         </section>
@@ -352,10 +373,30 @@
           <input id="plan-title" type="text" required placeholder="Ej: Unidad 2: Sensores de distancia" />
         </label>
         <label class="field">
+          <span>Docente</span>
+          <input id="plan-teacher" type="text" list="teacher-options" placeholder="Ej: Prof. Laura" autocomplete="off" />
+          <datalist id="teacher-options"></datalist>
+        </label>
+        <label class="field">
           <span>Grupo</span>
           <input id="plan-course" type="text" placeholder="Ej: Micro:bit 5to" />
         </label>
         <label class="field">
+          <span>Día</span>
+          <select id="plan-day">
+            <option value="">Sin día fijo</option>
+            <option value="Lunes">Lunes</option>
+            <option value="Martes">Martes</option>
+            <option value="Miércoles">Miércoles</option>
+            <option value="Jueves">Jueves</option>
+            <option value="Viernes">Viernes</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Fecha (opcional)</span>
+          <input id="plan-date" type="date" />
+        </label>
+        <label class="field span-2">
           <span>Estado</span>
           <select id="plan-status">
             <option value="borrador">📝 Borrador</option>

@@ -92,6 +92,9 @@ export function migrateState(raw) {
         id: String(p.id || `p_${Date.now()}`),
         title: String(p.title || 'Planificación sin título'),
         course: String(p.course || ''),
+        teacher: String(p.teacher || ''),
+        day: String(p.day || ''),
+        date: String(p.date || ''),
         objectives: String(p.objectives || ''),
         contents: String(p.contents || ''),
         activities: String(p.activities || ''),
@@ -123,8 +126,13 @@ export function migrateState(raw) {
       }))
     : [];
 
+  const teachers = Array.isArray(raw.teachers)
+    ? [...new Set(raw.teachers.map((t) => String(t || '').trim()).filter(Boolean))]
+    : [];
+
   return {
     schemaVersion: SCHEMA_VERSION,
+    teachers,
     courses,
     specials,
     plans,
@@ -302,10 +310,18 @@ export function createStore(storage = globalThis.localStorage) {
     },
 
     addPlan(payload) {
+      const teacher = (payload.teacher || '').trim();
+      if (teacher) {
+        if (!Array.isArray(state.teachers)) state.teachers = [];
+        if (!state.teachers.includes(teacher)) state.teachers.push(teacher);
+      }
       const item = {
         id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         title: payload.title.trim(),
         course: (payload.course || '').trim(),
+        teacher,
+        day: (payload.day || '').trim(),
+        date: (payload.date || '').trim(),
         objectives: (payload.objectives || '').trim(),
         contents: (payload.contents || '').trim(),
         activities: (payload.activities || '').trim(),
@@ -314,6 +330,17 @@ export function createStore(storage = globalThis.localStorage) {
       state.plans.push(item);
       notify();
       return item;
+    },
+
+    addTeacher(name) {
+      const clean = String(name || '').trim();
+      if (!clean) return null;
+      if (!Array.isArray(state.teachers)) state.teachers = [];
+      if (!state.teachers.includes(clean)) {
+        state.teachers.push(clean);
+        notify();
+      }
+      return clean;
     },
 
     cyclePlanStatus(planId) {
@@ -424,6 +451,7 @@ export function createStore(storage = globalThis.localStorage) {
     clearAll() {
       state = {
         schemaVersion: SCHEMA_VERSION,
+        teachers: [],
         courses: [],
         specials: [],
         plans: [],

@@ -74,11 +74,17 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
   const plan = store.addPlan({
     title: 'Unidad Sensores',
     course: 'Micro:bit 5to',
+    teacher: 'Prof. Laura',
+    day: 'Martes',
+    date: '2026-12-08',
     objectives: 'Leer temperatura',
     status: 'borrador'
   });
   store.cyclePlanStatus(plan.id);
   assert.equal(store.getState().plans[0].status, 'en_curso');
+  assert.equal(store.getState().plans[0].teacher, 'Prof. Laura');
+  assert.equal(store.getState().plans[0].day, 'Martes');
+  assert.ok(store.getState().teachers.includes('Prof. Laura'));
 
   const st = store.addStudent({
     name: 'Ana Gómez',
