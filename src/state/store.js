@@ -106,6 +106,7 @@ export function migrateState(raw) {
     ? raw.students.map((st) => ({
         id: String(st.id || `st_${Date.now()}`),
         name: String(st.name || ''),
+        birthDate: String(st.birthDate || ''),
         year: String(st.year || ''),
         course: String(st.course || ''),
         grade: String(st.grade || ''),
@@ -430,6 +431,7 @@ export function createStore(storage = globalThis.localStorage) {
       const item = {
         id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
+        birthDate: String(payload.birthDate || '').trim(),
         year: String(payload.year || '').trim(),
         course: (payload.course || '').trim(),
         grade: (payload.grade || '').trim(),
@@ -450,6 +452,7 @@ export function createStore(storage = globalThis.localStorage) {
         const nextName = String(patch.name).trim();
         if (nextName) st.name = nextName;
       }
+      if (patch.birthDate !== undefined) st.birthDate = String(patch.birthDate).trim();
       if (patch.year !== undefined) st.year = String(patch.year).trim();
       if (patch.course !== undefined) st.course = String(patch.course).trim();
       if (patch.grade !== undefined) st.grade = String(patch.grade).trim();

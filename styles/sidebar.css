@@ -947,6 +947,65 @@ body.sidebar-collapsed .teacher-selector-wrap {
   gap: var(--s-2);
 }
 
+/* ---------- Tarjetas compactas de estudiante (clic abre ficha) ---------- */
+.student-mini-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 6px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.student-mini-card:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.student-mini-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.student-mini-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.student-mini-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-mini-bday {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+
+.student-mini-chevron {
+  font-size: 1.125rem;
+  color: var(--fg-subtle);
+  padding-right: 4px;
+}
+
 /* ---------- Notas del docente dentro de la ficha ---------- */
 .teacher-notes-box {
   border-top: 1px dashed var(--line-strong);

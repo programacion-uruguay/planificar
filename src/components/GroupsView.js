@@ -1,5 +1,5 @@
 /**
- * Componente: Grupos y fichas de estudiantes (modo Administrativo y modo Docente).
+ * Componente: Grupos y tarjetas compactas de estudiantes (foto, nombre y fecha de nacimiento; clic abre la ficha).
  * @module components/GroupsView
  */
 
@@ -16,60 +16,18 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function formatBirthDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = String(iso).split('-');
+  if (y && m && d) return `${d}/${m}/${y}`;
+  return iso;
+}
+
 function renderAvatar(student, group) {
   if (student.photo) {
     return `<img class="student-avatar-img" src="${escapeHtml(student.photo)}" alt="Foto de ${escapeHtml(student.name)}" />`;
   }
   return `<span class="student-avatar-fallback tone-${toneForName(group)}">${escapeHtml(getInitials(student.name))}</span>`;
-}
-
-function renderHistoryBlock(history) {
-  if (!Array.isArray(history) || history.length === 0) return '';
-  return `
-    <div class="student-history-table" role="region" aria-label="Historial del estudiante">
-      ${history
-        .map(
-          (entry) => `
-        <div class="student-history-row">
-          <div class="student-history-date">${escapeHtml(entry.date || '—')}</div>
-          <div class="student-history-text">${escapeHtml(entry.text || '')}</div>
-        </div>`
-        )
-        .join('')}
-    </div>`;
-}
-
-function renderTeacherNotesBlock(student, isDocente) {
-  const notes = Array.isArray(student.teacherNotes) ? student.teacherNotes : [];
-  if (!isDocente && notes.length === 0) return '';
-  return `
-    <div class="teacher-notes-box">
-      <div class="teacher-notes-title">Notas del docente</div>
-      ${
-        notes.length
-          ? `<div class="teacher-notes-list">
-              ${notes
-                .map(
-                  (n) => `
-                <div class="teacher-note-item">
-                  <span class="teacher-note-meta">${escapeHtml(n.date || '')}${n.author ? ` · ${escapeHtml(n.author)}` : ''}</span>
-                  <span class="teacher-note-text">${escapeHtml(n.text)}</span>
-                  ${
-                    !isDocente
-                      ? `<button type="button" class="icon-btn sm" data-delete-teacher-note="${student.id}" data-note-id="${n.id}" aria-label="Quitar nota">✕</button>`
-                      : ''
-                  }
-                </div>`
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
-      <form class="teacher-note-form" data-add-teacher-note="${student.id}">
-        <input type="text" required placeholder="Dejar una nota del docente..." aria-label="Dejar nota para ${escapeHtml(student.name)}" />
-        <button type="submit" class="btn btn-secondary btn-sm">Guardar nota</button>
-      </form>
-    </div>`;
 }
 
 export function renderGroupsView(container, state, options = {}) {
@@ -130,57 +88,30 @@ export function renderGroupsView(container, state, options = {}) {
           ${
             students.length
               ? students
-                  .map(
-                    (st) => `
-              <li class="student-ficha">
-                <div class="student-ficha-head">
-                  <button type="button" class="student-avatar-btn" data-${isDocente ? 'view' : 'edit'}-student="${st.id}" aria-label="Abrir ficha de ${escapeHtml(st.name)}">
-                    ${renderAvatar(st, group)}
-                  </button>
-                  <div class="student-ficha-main">
-                    <div class="student-ficha-title-row">
-                      <button type="button" class="student-name-btn" data-${isDocente ? 'view' : 'edit'}-student="${st.id}">
-                        ${escapeHtml(st.name)}
-                      </button>
-                      <div class="student-meta-pills">
-                        ${st.year ? `<span class="meta-pill">${escapeHtml(st.year)}</span>` : ''}
-                        ${st.course ? `<span class="meta-pill meta-pill-group">${escapeHtml(st.course)}</span>` : ''}
-                        ${isDocente && st.grade ? `<span class="meta-pill">${escapeHtml(st.grade)}</span>` : ''}
-                      </div>
-                    </div>
-                    ${
-                      isDocente
-                        ? st.notes
-                          ? `<p class="student-notes-input" style="margin:0;">${escapeHtml(st.notes)}</p>`
-                          : ''
-                        : `<input type="text" class="student-notes-input"
-                            value="${escapeHtml(st.notes)}"
-                            placeholder="Resumen breve u observaciones rápidas..."
-                            data-student-notes="${st.id}"
-                            aria-label="Observaciones de ${escapeHtml(st.name)}" />`
-                    }
+                  .map((st) => {
+                    const bday = formatBirthDate(st.birthDate);
+                    const actionAttr = isDocente
+                      ? `data-view-student="${st.id}"`
+                      : `data-edit-student="${st.id}"`;
+                    return `
+              <li class="student-mini-card">
+                <button type="button" class="student-mini-trigger" ${actionAttr} aria-label="Ver ficha de ${escapeHtml(st.name)}">
+                  ${renderAvatar(st, group)}
+                  <div class="student-mini-info">
+                    <strong class="student-mini-name">${escapeHtml(st.name)}</strong>
+                    <span class="student-mini-bday">${
+                      bday ? `🎂 ${escapeHtml(bday)}` : 'Sin fecha de nac.'
+                    }</span>
                   </div>
-                  ${
-                    isDocente
-                      ? `<div class="student-ficha-actions">
-                          <button type="button" class="btn btn-secondary btn-sm" data-view-student="${st.id}" title="Ver ficha completa e historial">📄 Ver ficha</button>
-                        </div>`
-                      : `<div class="student-ficha-actions">
-                          <input type="text" class="student-grade-input"
-                            value="${escapeHtml(st.grade)}"
-                            placeholder="Nota"
-                            maxlength="16"
-                            data-student-grade="${st.id}"
-                            aria-label="Nota de ${escapeHtml(st.name)}" />
-                          <button type="button" class="btn btn-ghost btn-sm" data-edit-student="${st.id}" title="Ver / editar ficha completa">📄 Ficha</button>
-                          <button type="button" class="icon-btn sm" data-delete-student="${st.id}" aria-label="Quitar ${escapeHtml(st.name)}">✕</button>
-                        </div>`
-                  }
-                </div>
-                ${renderHistoryBlock(st.history)}
-                ${renderTeacherNotesBlock(st, isDocente)}
-              </li>`
-                  )
+                  <span class="student-mini-chevron" aria-hidden="true">›</span>
+                </button>
+                ${
+                  !isDocente
+                    ? `<button type="button" class="icon-btn sm" data-delete-student="${st.id}" aria-label="Quitar ${escapeHtml(st.name)}">✕</button>`
+                    : ''
+                }
+              </li>`;
+                  })
                   .join('')
               : '<li class="empty-line">Sin estudiantes cargados para este filtro.</li>'
           }
@@ -200,6 +131,6 @@ export function renderGroupsView(container, state, options = {}) {
     .join('');
 
   container.innerHTML = cardsHtml
-    ? `<div class="groups-stack">${cardsHtml}</div>`
+    ? `<div class="cards-grid-2">${cardsHtml}</div>`
     : '<div class="empty-block">No hay estudiantes registrados para el año y grupo seleccionados.</div>';
 }

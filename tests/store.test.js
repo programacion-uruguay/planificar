@@ -88,6 +88,7 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
 
   const st = store.addStudent({
     name: 'Ana Gómez',
+    birthDate: '2016-05-14',
     year: '2026',
     course: 'Micro:bit 5to',
     photo: 'data:image/jpeg;base64,abc',
@@ -103,6 +104,7 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
   });
   const updated = store.getState().students[0];
   assert.equal(updated.grade, 'MB');
+  assert.equal(updated.birthDate, '2016-05-14');
   assert.equal(updated.year, '2026');
   assert.equal(updated.photo, 'data:image/jpeg;base64,abc');
   assert.equal(updated.history.length, 2);

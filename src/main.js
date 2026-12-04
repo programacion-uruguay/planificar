@@ -807,12 +807,17 @@ function openStudentViewModal(studentId) {
           .toUpperCase() || '?'
       )}</div>`;
 
+  const birthFormatted = st.birthDate
+    ? st.birthDate.split('-').reverse().join('/')
+    : '';
+
   body.innerHTML = `
     <div class="student-view-header">
       ${avatarHtml}
       <div class="student-view-meta">
         <h3 class="student-view-name">${escapeHtml(st.name)}</h3>
         <div class="student-meta-pills">
+          ${birthFormatted ? `<span class="meta-pill">🎂 ${escapeHtml(birthFormatted)}</span>` : ''}
           ${st.year ? `<span class="meta-pill">${escapeHtml(st.year)}</span>` : ''}
           ${st.course ? `<span class="meta-pill meta-pill-group">${escapeHtml(st.course)}</span>` : ''}
           ${st.grade ? `<span class="meta-pill">${escapeHtml(st.grade)}</span>` : ''}
@@ -846,6 +851,7 @@ function openStudentModal({ studentId = null, defaultCourse = '', defaultYear = 
     $('modal-student-title').textContent = 'Editar ficha del estudiante';
     $('student-id').value = st.id;
     $('student-name').value = st.name;
+    $('student-birthdate').value = st.birthDate || '';
     $('student-year').value = st.year || thisYear;
     $('student-course').value = st.course || '';
     $('student-grade').value = st.grade || '';
@@ -909,6 +915,7 @@ el.formStudent.addEventListener('submit', (e) => {
 
   const payload = {
     name,
+    birthDate: $('student-birthdate').value,
     year: $('student-year').value,
     course,
     grade: $('student-grade').value,
