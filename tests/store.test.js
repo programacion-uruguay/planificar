@@ -130,4 +130,20 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
   assert.equal(store.getState().resources.length, 1);
   store.deleteResource(res.id);
   assert.equal(store.getState().resources.length, 0);
+
+  const authAdmin = store.authenticateUser('admin', '123');
+  assert.equal(authAdmin?.role, 'admin');
+  assert.equal(store.authenticateUser('admin', 'wrong'), null);
+
+  const newDocente = store.addUser({
+    username: 'sofia',
+    password: '456',
+    name: 'Prof. Sofía',
+    role: 'docente'
+  });
+  assert.equal(newDocente?.role, 'docente');
+  assert.ok(store.getState().teachers.includes('Prof. Sofía'));
+  const authDoc = store.authenticateUser('sofia', '456');
+  assert.equal(authDoc?.name, 'Prof. Sofía');
+  assert.equal(authDoc?.role, 'docente');
 });

@@ -6,10 +6,9 @@
  */
 
 import {
-  ACTIVE_TEACHER_STORAGE_KEY,
-  APP_MODE_STORAGE_KEY,
   DAY_SHORT,
   PROJECT_STATUSES,
+  SESSION_STORAGE_KEY,
   SIDEBAR_STORAGE_KEY,
   THEME_STORAGE_KEY,
   getStatusMeta
@@ -50,8 +49,9 @@ const ui = {
   weekOffset: 0,
   activeDay: jsToDay[new Date().getDay()] || 'Lunes',
   openCourseId: null,
-  mode: 'admin',
-  activeTeacher: ''
+  mode: document.body.dataset.page === 'docente' ? 'docente' : 'admin',
+  activeTeacher: '',
+  session: null
 };
 
 const el = {
@@ -331,51 +331,109 @@ function initTheme() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Modo de aplicación: Administrativo vs Docente                      */
+/* Sesión y control de acceso por página (admin.html / docente.html)  */
 /* ------------------------------------------------------------------ */
-function applyAppMode(mode, { persist = true, silent = false } = {}) {
-  const next = mode === 'docente' ? 'docente' : 'admin';
-  ui.mode = next;
-  document.body.dataset.appMode = next;
-  document.querySelectorAll('[data-set-mode]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.setMode === next);
-  });
+function requireSession() {
+  const page = document.body.dataset.page === 'docente' ? 'docente' : 'admin';
+  let session = null;
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw) session = JSON.parse(raw);
+  } catch {
+    session = null;
+  }
+
+  const validUser = session
+    ? (store.getState().users || []).find((u) => u.id === session.id && u.role === session.role)
+    : null;
+
+  if (!validUser) {
+    window.location.replace('index.html');
+    return false;
+  }
+
+  if (page === 'admin' && validUser.role !== 'admin') {
+    window.location.replace('docente.html');
+    return false;
+  }
+
+  ui.session = validUser;
+  ui.mode = page;
+  document.body.dataset.appMode = page;
+  if (page === 'docente') {
+    ui.activeTeacher = validUser.name;
+  }
   if (el.appModePill) {
-    el.appModePill.textContent = next === 'docente' ? '👩‍🏫 Docente' : '🛡️ Administrativo';
+    el.appModePill.textContent =
+      page === 'docente' ? `👩‍🏫 ${validUser.name}` : `🛡️ ${validUser.name}`;
   }
-  if (persist) {
-    try {
-      localStorage.setItem(APP_MODE_STORAGE_KEY, next);
-    } catch {
-      /* modo privado */
-    }
-  }
-  if (!silent) {
-    render();
-    toast(next === 'docente' ? 'Modo Docente: ver y dejar notas' : 'Modo Administrativo: edición completa');
-  }
+  return true;
 }
 
-function initAppMode() {
+$('btn-logout')?.addEventListener('click', () => {
   try {
-    ui.activeTeacher = localStorage.getItem(ACTIVE_TEACHER_STORAGE_KEY) || '';
+    localStorage.removeItem(SESSION_STORAGE_KEY);
   } catch {
-    ui.activeTeacher = '';
+    /* modo privado */
   }
-  const params = new URLSearchParams(globalThis.location?.search || '');
-  const fromUrl = params.get('modo');
-  if (fromUrl === 'docente' || fromUrl === 'admin') {
-    applyAppMode(fromUrl, { persist: true, silent: true });
+  window.location.replace('index.html');
+});
+
+/* ------------------------------------------------------------------ */
+/* Gestión de usuarios (solo Administrativo)                          */
+/* ------------------------------------------------------------------ */
+function renderUsersList() {
+  const listEl = $('users-list');
+  if (!listEl) return;
+  const users = store.getState().users || [];
+  listEl.innerHTML = users
+    .map(
+      (u) => `
+      <div class="user-row">
+        <div class="user-row-info">
+          <strong>${u.role === 'admin' ? '🛡️' : '👩‍🏫'} ${u.name}</strong>
+          <span class="user-row-meta">Usuario: <code>${u.username}</code> · Clave: <code>${u.password}</code> · ${u.role === 'admin' ? 'Administrativo' : 'Docente'}</span>
+        </div>
+        <button type="button" class="icon-btn sm" data-delete-user="${u.id}" aria-label="Eliminar ${u.name}">✕</button>
+      </div>`
+    )
+    .join('');
+}
+
+$('btn-manage-users')?.addEventListener('click', () => {
+  closeMobileSidebar();
+  const err = $('user-error');
+  if (err) err.hidden = true;
+  renderUsersList();
+  $('modal-users')?.showModal();
+});
+
+$('form-add-user')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const err = $('user-error');
+  err.hidden = true;
+  const name = $('user-fullname').value.trim();
+  const role = $('user-role').value;
+  const username = $('user-username').value.trim().toLowerCase();
+  const password = $('user-password').value;
+
+  if (!name || !username || !password) {
+    err.textContent = 'Completa nombre, usuario y contraseña.';
+    err.hidden = false;
     return;
   }
-  let saved = 'admin';
-  try {
-    saved = localStorage.getItem(APP_MODE_STORAGE_KEY) || 'admin';
-  } catch {
-    saved = 'admin';
+
+  const created = store.addUser({ name, role, username, password });
+  if (!created) {
+    err.textContent = 'Ese nombre de usuario ya existe.';
+    err.hidden = false;
+    return;
   }
-  applyAppMode(saved, { persist: false, silent: true });
-}
+
+  e.target.reset();
+  renderUsersList();
+  toast(`Usuario "${created.username}" registrado`);
+});
 
 /* ------------------------------------------------------------------ */
 /* Vistas, semana y día                                               */
@@ -910,10 +968,6 @@ $('btn-add-teacher')?.addEventListener('click', () => {
   }
 });
 
-document.querySelectorAll('[data-set-mode]').forEach((btn) => {
-  btn.addEventListener('click', () => applyAppMode(btn.dataset.setMode));
-});
-
 /* ------------------------------------------------------------------ */
 /* Delegación de eventos                                              */
 /* ------------------------------------------------------------------ */
@@ -981,6 +1035,13 @@ document.addEventListener('click', (e) => {
   } else if (d.deleteTeacherNote) {
     store.deleteTeacherNote(d.deleteTeacherNote, d.noteId);
     toast('Nota quitada');
+  } else if (d.deleteUser) {
+    if (store.deleteUser(d.deleteUser)) {
+      renderUsersList();
+      toast('Usuario eliminado');
+    } else {
+      toast('Debe quedar al menos un usuario Administrativo');
+    }
   } else if (d.deleteStudent) {
     store.deleteStudent(d.deleteStudent);
     toast('Estudiante quitado');
@@ -1039,9 +1100,9 @@ document.addEventListener('submit', (e) => {
 /* Inicio                                                             */
 /* ------------------------------------------------------------------ */
 initTheme();
-initAppMode();
-initSidebar();
-setView(ui.view);
-render();
-
-setInterval(() => render(), 60_000);
+if (requireSession()) {
+  initSidebar();
+  setView(ui.view);
+  render();
+  setInterval(() => render(), 60_000);
+}

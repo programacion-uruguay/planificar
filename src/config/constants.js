@@ -9,6 +9,7 @@ export const THEME_STORAGE_KEY = 'planificar_theme';
 export const SIDEBAR_STORAGE_KEY = 'planificar_sidebar_collapsed';
 export const APP_MODE_STORAGE_KEY = 'planificar_app_mode';
 export const ACTIVE_TEACHER_STORAGE_KEY = 'planificar_active_teacher';
+export const SESSION_STORAGE_KEY = 'planificar_session';
 export const TIMEZONE = 'America/Montevideo';
 
 export const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
@@ -204,6 +205,11 @@ export const DEFAULT_STATE = {
     }
   ],
   teachers: ['Prof. Laura', 'Prof. Martín'],
+  users: [
+    { id: 'u_admin', username: 'admin', password: '123', name: 'Administrativo', role: 'admin' },
+    { id: 'u_laura', username: 'laura', password: '123', name: 'Prof. Laura', role: 'docente' },
+    { id: 'u_martin', username: 'martin', password: '123', name: 'Prof. Martín', role: 'docente' }
+  ],
   plans: [
     {
       id: 'p1',

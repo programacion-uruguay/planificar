@@ -130,9 +130,23 @@ export function migrateState(raw) {
     ? [...new Set(raw.teachers.map((t) => String(t || '').trim()).filter(Boolean))]
     : [];
 
+  const users =
+    Array.isArray(raw.users) && raw.users.length > 0
+      ? raw.users
+          .map((u, idx) => ({
+            id: String(u.id || `u_${Date.now()}_${idx}`),
+            username: String(u.username || '').trim().toLowerCase(),
+            password: String(u.password || ''),
+            name: String(u.name || u.username || '').trim(),
+            role: u.role === 'admin' ? 'admin' : 'docente'
+          }))
+          .filter((u) => u.username)
+      : clone(DEFAULT_STATE.users);
+
   return {
     schemaVersion: SCHEMA_VERSION,
     teachers,
+    users,
     courses,
     specials,
     plans,
@@ -343,6 +357,58 @@ export function createStore(storage = globalThis.localStorage) {
       return clean;
     },
 
+    authenticateUser(username, password) {
+      const uname = String(username || '').trim().toLowerCase();
+      const pass = String(password || '');
+      if (!uname || !pass) return null;
+      const found = (state.users || []).find(
+        (u) => u.username.toLowerCase() === uname && u.password === pass
+      );
+      if (!found) return null;
+      return {
+        id: found.id,
+        username: found.username,
+        name: found.name,
+        role: found.role
+      };
+    },
+
+    addUser(payload) {
+      const username = String(payload?.username || '').trim().toLowerCase();
+      const password = String(payload?.password || '');
+      const name = String(payload?.name || username).trim();
+      const role = payload?.role === 'admin' ? 'admin' : 'docente';
+      if (!username || !password || !name) return null;
+      if (!Array.isArray(state.users)) state.users = [];
+      if (state.users.some((u) => u.username.toLowerCase() === username)) return null;
+      const item = {
+        id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        username,
+        password,
+        name,
+        role
+      };
+      state.users.push(item);
+      if (role === 'docente') {
+        if (!Array.isArray(state.teachers)) state.teachers = [];
+        if (!state.teachers.includes(name)) state.teachers.push(name);
+      }
+      notify();
+      return clone(item);
+    },
+
+    deleteUser(userId) {
+      const target = (state.users || []).find((u) => u.id === userId);
+      if (!target) return false;
+      if (target.role === 'admin') {
+        const adminCount = (state.users || []).filter((u) => u.role === 'admin').length;
+        if (adminCount <= 1) return false;
+      }
+      state.users = state.users.filter((u) => u.id !== userId);
+      notify();
+      return true;
+    },
+
     cyclePlanStatus(planId) {
       const plan = state.plans.find((p) => p.id === planId);
       if (!plan) return null;
@@ -452,6 +518,7 @@ export function createStore(storage = globalThis.localStorage) {
       state = {
         schemaVersion: SCHEMA_VERSION,
         teachers: [],
+        users: clone(DEFAULT_STATE.users),
         courses: [],
         specials: [],
         plans: [],
