@@ -484,28 +484,28 @@ body.sidebar-collapsed .nav-item {
 
 /* ---------- Modal ficha de estudiante ---------- */
 .modal.modal-lg {
-  width: min(680px, calc(100vw - 24px));
+  width: min(780px, calc(100vw - 24px));
 }
 
 .student-photo-picker {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: var(--s-3);
+  padding: var(--s-2) var(--s-3);
   border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
 
 .student-photo-preview {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   border-radius: var(--r-md);
   background: var(--surface);
   border: 1px solid var(--line-strong);
   display: grid;
   place-items: center;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -519,7 +519,7 @@ body.sidebar-collapsed .nav-item {
 .student-photo-actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .student-photo-label {
@@ -552,9 +552,6 @@ body.sidebar-collapsed .nav-item {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
-  max-height: 260px;
-  overflow-y: auto;
-  padding-right: 2px;
 }
 
 .history-editor-row {
@@ -849,11 +846,9 @@ body.sidebar-collapsed .teacher-selector-wrap {
 
 /* ---------- Lista de usuarios (modal Admin) ---------- */
 .users-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-2);
-  max-height: 220px;
-  overflow-y: auto;
 }
 
 .user-row {
@@ -887,9 +882,7 @@ body.sidebar-collapsed .teacher-selector-wrap {
 .student-view-body {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
-  max-height: 70dvh;
-  overflow-y: auto;
+  gap: var(--s-3);
 }
 
 .student-view-header {
@@ -1241,14 +1234,14 @@ body.sidebar-collapsed .teacher-selector-wrap {
 .teams-body {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
+  gap: var(--s-3);
 }
 
 .teams-config {
   display: flex;
   flex-direction: column;
-  gap: var(--s-3);
-  padding: var(--s-3);
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
   border-radius: var(--r-md);
   background: var(--surface-2);
 }
@@ -1256,7 +1249,7 @@ body.sidebar-collapsed .teacher-selector-wrap {
 .teams-names-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--s-3);
+  gap: var(--s-2);
 }
 
 .teams-actions-row {
@@ -1275,11 +1268,9 @@ body.sidebar-collapsed .teacher-selector-wrap {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-2);
-  max-height: 280px;
-  overflow-y: auto;
 }
 
 .teams-student-row {
@@ -1287,15 +1278,15 @@ body.sidebar-collapsed .teacher-selector-wrap {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s-2);
-  padding: var(--s-2) var(--s-3);
+  gap: 6px;
+  padding: 6px var(--s-2);
   border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--surface);
 }
 
 .teams-student-name {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -1310,8 +1301,8 @@ body.sidebar-collapsed .teacher-selector-wrap {
   background: var(--surface-2);
   color: var(--fg-muted);
   border-radius: var(--r-full);
-  padding: 4px 10px;
-  font-size: var(--text-xs);
+  padding: 3px 8px;
+  font-size: 0.7rem;
   font-weight: 600;
   transition: all var(--t-fast) var(--ease);
 }
@@ -1339,8 +1330,10 @@ body.sidebar-collapsed .teacher-selector-wrap {
   color: var(--fg);
 }
 
-@media (max-width: 600px) {
-  .teams-names-row {
+@media (max-width: 640px) {
+  .teams-names-row,
+  .teams-student-list,
+  .users-list {
     grid-template-columns: 1fr;
   }
 }

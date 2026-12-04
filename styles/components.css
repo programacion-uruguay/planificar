@@ -720,7 +720,9 @@
 
 /* ---------- Modales ---------- */
 .modal {
-  width: min(520px, calc(100vw - 24px));
+  width: min(640px, calc(100vw - 24px));
+  max-height: none;
+  overflow: visible;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -740,8 +742,8 @@
 .modal-form {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
-  padding: var(--s-5);
+  gap: var(--s-3);
+  padding: var(--s-4);
 }
 
 .modal-head {
@@ -764,13 +766,13 @@
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--s-3);
+  gap: var(--s-2) var(--s-3);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--fg-muted);
@@ -783,21 +785,21 @@
 .field input:not([type='range']),
 .field select,
 .field textarea {
-  height: 40px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--bg);
   color: var(--fg);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 400;
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 
 .field textarea {
   height: auto;
-  padding: 10px 12px;
-  resize: vertical;
+  padding: 7px 10px;
+  resize: none;
 }
 
 .field input:focus,
