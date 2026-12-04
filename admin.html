@@ -264,11 +264,12 @@
       <div class="form-grid">
         <label class="field">
           <span>Grupo / curso</span>
-          <input id="course-name" type="text" required placeholder="Ej: 2do A" autocomplete="off" />
+          <input id="course-name" type="text" list="student-group-options" required placeholder="Ej: 2do A" autocomplete="off" />
         </label>
         <label class="field">
           <span>Equipo / Subgrupo (opcional)</span>
-          <input id="course-subgroup" type="text" placeholder="Ej: Equipo 1" autocomplete="off" />
+          <input id="course-subgroup" type="text" list="subgroup-options" placeholder="Ej: Equipo 1" autocomplete="off" />
+          <datalist id="subgroup-options"></datalist>
         </label>
         <label class="field">
           <span>Docente asignado</span>
@@ -280,7 +281,8 @@
         </label>
         <label class="field span-2">
           <span>Aula / laboratorio</span>
-          <input id="course-room" type="text" placeholder="Ej: Lab. Robótica" />
+          <input id="course-room" type="text" list="room-options" placeholder="Ej: Lab. Robótica" autocomplete="off" />
+          <datalist id="room-options"></datalist>
         </label>
         <label class="field">
           <span>Comienzo de clases</span>

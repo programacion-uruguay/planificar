@@ -191,6 +191,9 @@ function syncTeacherFilters(state) {
   const teachers = [
     ...new Set([
       ...(state.teachers || []),
+      ...(state.users || []).filter((u) => u.role === 'docente').map((u) => u.name).filter(Boolean),
+      ...(state.courses || []).map((c) => c.teacher).filter(Boolean),
+      ...(state.courses || []).map((c) => c.substituteTeacher).filter(Boolean),
       ...(state.plans || []).map((p) => p.teacher).filter(Boolean),
       ...(state.students || [])
         .flatMap((st) => st.teacherNotes || [])
@@ -246,7 +249,8 @@ function syncStudentFilters(state) {
   const groups = [
     ...new Set([
       ...(state.courses || []).map((c) => c.name),
-      ...(state.students || []).map((st) => st.course).filter(Boolean)
+      ...(state.students || []).map((st) => st.course).filter(Boolean),
+      ...(state.plans || []).map((p) => p.course).filter(Boolean)
     ])
   ];
   el.filterStudentGroup.innerHTML =
@@ -257,6 +261,35 @@ function syncStudentFilters(state) {
   const datalist = $('student-group-options');
   if (datalist) {
     datalist.innerHTML = groups.map((g) => `<option value="${g.replaceAll('"', '&quot;')}"></option>`).join('');
+  }
+
+  const subgroupDatalist = $('subgroup-options');
+  if (subgroupDatalist) {
+    const subgroups = [
+      ...new Set([
+        'Equipo 1',
+        'Equipo 2',
+        ...(state.courses || []).map((c) => c.subgroup).filter(Boolean),
+        ...(state.students || []).map((st) => st.subgroup).filter(Boolean)
+      ])
+    ];
+    subgroupDatalist.innerHTML = subgroups
+      .map((s) => `<option value="${s.replaceAll('"', '&quot;')}"></option>`)
+      .join('');
+  }
+
+  const roomDatalist = $('room-options');
+  if (roomDatalist) {
+    const rooms = [
+      ...new Set(
+        (state.courses || [])
+          .map((c) => c.room)
+          .filter((r) => r && r.toLowerCase() !== 'por definir')
+      )
+    ];
+    roomDatalist.innerHTML = rooms
+      .map((r) => `<option value="${r.replaceAll('"', '&quot;')}"></option>`)
+      .join('');
   }
 }
 
