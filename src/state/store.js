@@ -517,6 +517,31 @@ export function createStore(storage = globalThis.localStorage) {
       notify();
     },
 
+    splitGroupIntoTeams(groupName, team1 = 'Equipo 1', team2 = 'Equipo 2') {
+      const targetGroup = String(groupName || '').trim();
+      const t1 = String(team1 || 'Equipo 1').trim() || 'Equipo 1';
+      const t2 = String(team2 || 'Equipo 2').trim() || 'Equipo 2';
+      const members = state.students.filter((st) => st.course === targetGroup);
+      if (members.length === 0) return;
+      const half = Math.ceil(members.length / 2);
+      members.forEach((st, idx) => {
+        st.subgroup = idx < half ? t1 : t2;
+      });
+      notify();
+    },
+
+    clearGroupSubgroups(groupName) {
+      const targetGroup = String(groupName || '').trim();
+      let changed = false;
+      state.students.forEach((st) => {
+        if (st.course === targetGroup && st.subgroup) {
+          st.subgroup = '';
+          changed = true;
+        }
+      });
+      if (changed) notify();
+    },
+
     addResource(payload) {
       const title = (payload.title || '').trim();
       if (!title) return null;

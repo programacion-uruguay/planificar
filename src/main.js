@@ -50,6 +50,7 @@ const ui = {
   activeDay: jsToDay[new Date().getDay()] || 'Lunes',
   openCourseId: null,
   openCourseDate: '',
+  openTeamsGroup: null,
   mode: document.body.dataset.page === 'docente' ? 'docente' : 'admin',
   activeTeacher: '',
   session: null
@@ -90,6 +91,8 @@ const el = {
   modalStudent: $('modal-student'),
   formStudent: $('form-student'),
   studentError: $('student-error'),
+  modalTeams: $('modal-teams'),
+  teamsBody: $('teams-body'),
   themeToggle: $('btn-theme-toggle'),
   appModePill: $('app-mode-pill'),
   importInput: $('input-import-json'),
@@ -311,6 +314,10 @@ function render(state = store.getState()) {
     } else {
       closeDrawer();
     }
+  }
+
+  if (ui.openTeamsGroup && el.modalTeams?.open) {
+    renderTeamsModal(ui.openTeamsGroup, state);
   }
 }
 
@@ -575,7 +582,7 @@ $('btn-add-schedule-row')?.addEventListener('click', () => {
   list.appendChild(createScheduleRowElement({ day: ui.activeDay, start: '08:00', end: '09:00' }, true));
 });
 
-function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
+function openCourseModal({ courseId = null, day = null, hour = null, group = '', subgroup = '' } = {}) {
   el.formCourse.reset();
   el.courseError.hidden = true;
   $('course-id').value = '';
@@ -597,8 +604,19 @@ function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
     if (addBtn) addBtn.hidden = true;
     list?.appendChild(createScheduleRowElement({ day: c.day, start: c.start, end: c.end }, false));
   } else {
-    $('modal-course-title').textContent = 'Asignar clase';
+    $('modal-course-title').textContent = group ? `Asignar clase · ${group}` : 'Asignar clase';
     if (addBtn) addBtn.hidden = false;
+    if (group) {
+      $('course-name').value = group;
+      const existing = store.getState().courses.find((c) => c.name === group);
+      if (existing) {
+        if ($('course-room') && existing.room) $('course-room').value = existing.room;
+        if ($('course-teacher') && existing.teacher) $('course-teacher').value = existing.teacher;
+      }
+    }
+    if (subgroup && $('course-subgroup')) {
+      $('course-subgroup').value = subgroup;
+    }
     const startVal = hour !== null ? `${pad(hour)}:00` : '08:00';
     const endVal = hour !== null ? `${pad(Math.min(hour + 1, 23))}:00` : '09:00';
     list?.appendChild(
@@ -606,7 +624,11 @@ function openCourseModal({ courseId = null, day = null, hour = null } = {}) {
     );
   }
   el.modalCourse.showModal();
-  $('course-name').focus();
+  if (group) {
+    $('course-subgroup')?.focus();
+  } else {
+    $('course-name').focus();
+  }
 }
 
 el.formCourse.addEventListener('submit', (e) => {
@@ -1208,6 +1230,21 @@ document.addEventListener('click', (e) => {
   } else if (d.editCourse) {
     closeDrawer();
     openCourseModal({ courseId: d.editCourse });
+  } else if (d.assignClassGroup) {
+    if (el.modalTeams?.open) el.modalTeams.close();
+    openCourseModal({ group: d.assignClassGroup, subgroup: d.assignClassSubgroup || '' });
+  } else if (d.manageTeamsGroup) {
+    openTeamsModal(d.manageTeamsGroup);
+  } else if (d.setStudentTeam) {
+    store.updateStudent(d.setStudentTeam, { subgroup: d.teamVal || '' });
+  } else if (d.autoSplitTeams) {
+    const t1 = $('team-name-1')?.value.trim() || 'Equipo 1';
+    const t2 = $('team-name-2')?.value.trim() || 'Equipo 2';
+    store.splitGroupIntoTeams(d.autoSplitTeams, t1, t2);
+    toast(`Estudiantes repartidos entre ${t1} y ${t2}`);
+  } else if (d.clearTeams) {
+    store.clearGroupSubgroups(d.clearTeams);
+    toast('Equipos limpiados');
   } else if (d.deleteCourse) {
     const course = store.getState().courses.find((c) => c.id === d.deleteCourse);
     if (course && confirm(`¿Eliminar la clase "${course.name}"?`)) {
@@ -1265,8 +1302,108 @@ document.addEventListener('change', (e) => {
   else if (d?.studentNotes) store.updateStudent(d.studentNotes, { notes: e.target.value });
 });
 
+function getGroupTeamNames(groupName, state) {
+  const fromCourses = (state.courses || [])
+    .filter((c) => c.name === groupName && c.subgroup)
+    .map((c) => c.subgroup);
+  const fromStudents = (state.students || [])
+    .filter((st) => st.course === groupName && st.subgroup)
+    .map((st) => st.subgroup);
+  const unique = [...new Set([...fromCourses, ...fromStudents])];
+  return [unique[0] || 'Equipo 1', unique[1] || 'Equipo 2'];
+}
+
+function renderTeamsModal(groupName, state = store.getState()) {
+  if (!el.teamsBody) return;
+  const [defaultT1, defaultT2] = getGroupTeamNames(groupName, state);
+  const t1 = $('team-name-1')?.dataset.group === groupName ? ($('team-name-1').value.trim() || 'Equipo 1') : defaultT1;
+  const t2 = $('team-name-2')?.dataset.group === groupName ? ($('team-name-2').value.trim() || 'Equipo 2') : defaultT2;
+
+  const students = (state.students || []).filter((st) => st.course === groupName);
+  const count1 = students.filter((st) => st.subgroup === t1).length;
+  const count2 = students.filter((st) => st.subgroup === t2).length;
+  const countNone = students.filter((st) => !st.subgroup).length;
+
+  $('modal-teams-title').textContent = `Equipos · ${groupName}`;
+  $('modal-teams-sub').textContent = `${students.length} estudiante${students.length === 1 ? '' : 's'} en el grupo`;
+
+  el.teamsBody.innerHTML = `
+    <div class="teams-config">
+      <div class="teams-names-row">
+        <label class="field">
+          <span>Nombre subgrupo 1</span>
+          <input id="team-name-1" type="text" value="${escapeHtml(t1)}" data-group="${escapeHtml(groupName)}" placeholder="Equipo 1" />
+        </label>
+        <label class="field">
+          <span>Nombre subgrupo 2</span>
+          <input id="team-name-2" type="text" value="${escapeHtml(t2)}" data-group="${escapeHtml(groupName)}" placeholder="Equipo 2" />
+        </label>
+      </div>
+      <div class="teams-actions-row">
+        <button type="button" class="btn btn-primary btn-sm" data-auto-split-teams="${escapeHtml(groupName)}" ${students.length === 0 ? 'disabled' : ''}>⚡ Repartir mitad y mitad</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-clear-teams="${escapeHtml(groupName)}" ${students.length === 0 ? 'disabled' : ''}>↺ Quitar equipos</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-assign-class-group="${escapeHtml(groupName)}" data-assign-class-subgroup="${escapeHtml(t1)}">＋ Clase ${escapeHtml(t1)}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-assign-class-group="${escapeHtml(groupName)}" data-assign-class-subgroup="${escapeHtml(t2)}">＋ Clase ${escapeHtml(t2)}</button>
+      </div>
+      <div class="teams-summary-pills">
+        <span class="count-pill is-ok">${escapeHtml(t1)}: ${count1}</span>
+        <span class="count-pill is-warn">${escapeHtml(t2)}: ${count2}</span>
+        <span class="count-pill">Sin equipo: ${countNone}</span>
+      </div>
+    </div>
+
+    ${
+      students.length
+        ? `<ul class="teams-student-list">
+            ${students
+              .map(
+                (st) => `
+              <li class="teams-student-row">
+                <span class="teams-student-name">${escapeHtml(st.name)}</span>
+                <div class="teams-toggle-group" role="group" aria-label="Asignar equipo a ${escapeHtml(st.name)}">
+                  <button type="button" class="team-btn ${st.subgroup === t1 ? 'is-team1' : ''}" data-set-student-team="${st.id}" data-team-val="${escapeHtml(t1)}">${escapeHtml(t1)}</button>
+                  <button type="button" class="team-btn ${st.subgroup === t2 ? 'is-team2' : ''}" data-set-student-team="${st.id}" data-team-val="${escapeHtml(t2)}">${escapeHtml(t2)}</button>
+                  <button type="button" class="team-btn ${!st.subgroup ? 'is-none' : ''}" data-set-student-team="${st.id}" data-team-val="">Sin equipo</button>
+                </div>
+              </li>`
+              )
+              .join('')}
+          </ul>`
+        : '<p class="empty-line">Este grupo todavía no tiene estudiantes cargados. Agrega nombres abajo para repartirlos entre Equipo 1 y Equipo 2.</p>'
+    }
+
+    <form class="inline-form" data-add-student-team-form="${escapeHtml(groupName)}">
+      <input type="text" required placeholder="Agregar nombre de estudiante a ${escapeHtml(groupName)}..." aria-label="Agregar estudiante" />
+      <button type="submit" class="btn btn-secondary btn-sm">＋ Agregar</button>
+    </form>
+  `;
+}
+
+function openTeamsModal(groupName) {
+  if (!el.modalTeams) return;
+  ui.openTeamsGroup = groupName;
+  renderTeamsModal(groupName, store.getState());
+  if (!el.modalTeams.open) el.modalTeams.showModal();
+}
+
+el.modalTeams?.addEventListener('close', () => {
+  ui.openTeamsGroup = null;
+});
+
 document.addEventListener('submit', (e) => {
   const form = e.target;
+  if (form.dataset?.addStudentTeamForm) {
+    e.preventDefault();
+    const input = form.querySelector('input');
+    const name = input.value.trim();
+    if (!name) return;
+    store.addStudent({ name, course: form.dataset.addStudentTeamForm });
+    toast('Estudiante agregado');
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-add-student-team-form="${form.dataset.addStudentTeamForm}"] input`)?.focus();
+    });
+    return;
+  }
   if (form.dataset?.setStudentSubgroup) {
     e.preventDefault();
     const input = form.querySelector('input');

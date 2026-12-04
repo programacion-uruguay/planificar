@@ -145,6 +145,8 @@ export function renderGroupsView(container, state, options = {}) {
             <p class="card-sub">${escapeHtml(formatGroupSchedules(groupCourses))}</p>
           </div>
           <div class="group-head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-assign-class-group="${escapeHtml(group)}" title="Asignar horario de clase a ${escapeHtml(group)}">＋ Clase</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-manage-teams-group="${escapeHtml(group)}" title="Repartir estudiantes en Equipo 1 y Equipo 2">👥 Equipos</button>
             <span class="count-pill">${students.length} est.</span>
             ${
               !isDocente

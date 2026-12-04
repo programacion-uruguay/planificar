@@ -510,6 +510,23 @@
     </div>
   </dialog>
 
+  <!-- ================= Modal: equipos / subgrupos ================= -->
+  <dialog id="modal-teams" class="modal modal-lg">
+    <div class="modal-form">
+      <header class="modal-head">
+        <div>
+          <h2 id="modal-teams-title">Equipos</h2>
+          <p id="modal-teams-sub" class="card-sub">Reparte los estudiantes entre Equipo 1 y Equipo 2</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modal-teams" aria-label="Cerrar">✕</button>
+      </header>
+      <div id="teams-body" class="teams-body"></div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-primary" data-close-modal="modal-teams">Listo</button>
+      </footer>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="src/main.js"></script>

@@ -157,3 +157,25 @@ test('store soporta planificaciones, estudiantes y recursos educativos (schema v
   assert.equal(authDoc?.name, 'Prof. Sofía');
   assert.equal(authDoc?.role, 'docente');
 });
+
+test('splitGroupIntoTeams reparte estudiantes entre Equipo 1 y Equipo 2 y clearGroupSubgroups los limpia', () => {
+  const storage = createMemoryStorage();
+  const store = createStore(storage);
+  store.clearAll();
+
+  store.addStudent({ name: 'Ana', course: '5 años B' });
+  store.addStudent({ name: 'Bruno', course: '5 años B' });
+  store.addStudent({ name: 'Clara', course: '5 años B' });
+  store.addStudent({ name: 'Diego', course: '2do A' });
+
+  store.splitGroupIntoTeams('5 años B', 'Equipo 1', 'Equipo 2');
+  const fiveB = store.getState().students.filter((s) => s.course === '5 años B');
+  assert.deepEqual(
+    fiveB.map((s) => s.subgroup),
+    ['Equipo 1', 'Equipo 1', 'Equipo 2']
+  );
+  assert.equal(store.getState().students.find((s) => s.name === 'Diego').subgroup, '');
+
+  store.clearGroupSubgroups('5 años B');
+  assert.ok(store.getState().students.filter((s) => s.course === '5 años B').every((s) => s.subgroup === ''));
+});
