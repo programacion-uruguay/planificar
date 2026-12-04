@@ -189,10 +189,14 @@ export function createStore(storage = globalThis.localStorage) {
     }
   }
 
-  function notify() {
-    persist();
+  function emit() {
     const snapshot = clone(state);
     listeners.forEach((fn) => fn(snapshot));
+  }
+
+  function notify() {
+    persist();
+    emit();
   }
 
   return {
@@ -203,6 +207,21 @@ export function createStore(storage = globalThis.localStorage) {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+
+    syncFromStorage() {
+      try {
+        if (!storage) return false;
+        const saved = storage.getItem(STORAGE_KEY);
+        if (!saved) return false;
+        const next = migrateState(JSON.parse(saved));
+        if (JSON.stringify(next) === JSON.stringify(state)) return false;
+        state = next;
+        emit();
+        return true;
+      } catch {
+        return false;
+      }
     },
 
     addCourse(payload) {

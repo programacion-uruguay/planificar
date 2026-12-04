@@ -1344,3 +1344,10 @@ body.sidebar-collapsed .teacher-selector-wrap {
     grid-template-columns: 1fr;
   }
 }
+
+.group-teachers-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}

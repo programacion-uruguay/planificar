@@ -179,3 +179,39 @@ test('splitGroupIntoTeams reparte estudiantes entre Equipo 1 y Equipo 2 y clearG
   store.clearGroupSubgroups('5 años B');
   assert.ok(store.getState().students.filter((s) => s.course === '5 años B').every((s) => s.subgroup === ''));
 });
+
+test('syncFromStorage refleja cambios del docente en la instancia del administrador', () => {
+  const sharedStorage = createMemoryStorage();
+  const adminStore = createStore(sharedStorage);
+  const docenteStore = createStore(sharedStorage);
+
+  let adminNotified = 0;
+  adminStore.subscribe(() => {
+    adminNotified += 1;
+  });
+
+  docenteStore.addCourse({
+    name: '5 años B',
+    subgroup: 'Equipo 1',
+    teacher: 'Prof. Laura',
+    day: 'Martes',
+    start: '12:00',
+    end: '13:00',
+    room: 'Lab 1'
+  });
+  docenteStore.addStudent({ name: 'Sofía', course: '5 años B' });
+  docenteStore.splitGroupIntoTeams('5 años B', 'Equipo 1', 'Equipo 2');
+
+  const changed = adminStore.syncFromStorage();
+  assert.equal(changed, true);
+  assert.equal(adminNotified, 1);
+  assert.ok(
+    adminStore
+      .getState()
+      .courses.some((c) => c.name === '5 años B' && c.subgroup === 'Equipo 1' && c.teacher === 'Prof. Laura')
+  );
+  assert.equal(
+    adminStore.getState().students.find((s) => s.name === 'Sofía')?.subgroup,
+    'Equipo 1'
+  );
+});

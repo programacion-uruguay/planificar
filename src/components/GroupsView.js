@@ -111,7 +111,8 @@ export function renderGroupsView(container, state, options = {}) {
   const allGroups = [
     ...new Set([
       ...visibleCourses.map((c) => c.name),
-      ...(isDocente && hasAssignedCourses ? [] : (state.students || []).map((st) => st.course).filter(Boolean))
+      ...(isDocente && hasAssignedCourses ? [] : (state.students || []).map((st) => st.course).filter(Boolean)),
+      ...(isDocente ? [] : (state.plans || []).map((p) => p.course).filter(Boolean))
     ])
   ];
 
@@ -127,6 +128,7 @@ export function renderGroupsView(container, state, options = {}) {
   const cardsHtml = groupNames
     .map((group) => {
       const groupCourses = visibleCourses.filter((c) => c.name === group);
+      const assignedTeachers = [...new Set(groupCourses.map((c) => c.teacher).filter(Boolean))];
       const students = (state.students || []).filter((st) => {
         if (st.course !== group) return false;
         if (filterYear && st.year !== filterYear) return false;
@@ -143,6 +145,13 @@ export function renderGroupsView(container, state, options = {}) {
           <div>
             <h3 class="card-title"><span class="tone-dot tone-${toneForName(group)}"></span>${escapeHtml(group)}</h3>
             <p class="card-sub">${escapeHtml(formatGroupSchedules(groupCourses))}</p>
+            ${
+              !isDocente && assignedTeachers.length > 0
+                ? `<div class="group-teachers-row">${assignedTeachers
+                    .map((t) => `<span class="meta-pill">👩‍🏫 ${escapeHtml(t)}</span>`)
+                    .join('')}</div>`
+                : ''
+            }
           </div>
           <div class="group-head-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-assign-class-group="${escapeHtml(group)}" title="Asignar horario de clase a ${escapeHtml(group)}">＋ Clase</button>

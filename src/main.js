@@ -10,6 +10,7 @@ import {
   PROJECT_STATUSES,
   SESSION_STORAGE_KEY,
   SIDEBAR_STORAGE_KEY,
+  STORAGE_KEY,
   THEME_STORAGE_KEY,
   getStatusMeta
 } from './config/constants.js';
@@ -1449,6 +1450,27 @@ document.addEventListener('submit', (e) => {
     requestAnimationFrame(() => {
       document.querySelector(`[data-add-student-form="${form.dataset.addStudentForm}"] input`)?.focus();
     });
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Sincronización en vivo entre pestañas (Docente <-> Administrativo) */
+/* ------------------------------------------------------------------ */
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY) {
+    if (store.syncFromStorage()) {
+      toast('Datos sincronizados');
+    }
+  }
+});
+
+window.addEventListener('focus', () => {
+  store.syncFromStorage();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    store.syncFromStorage();
   }
 });
 
